@@ -83,3 +83,7 @@ release/
 # Archivos de entorno adicionales
 .env.*.local
 
+# Skill registry (generado automáticamente)
+.atl/.skill-registry.cache.json
+.atl/skill-registry.md
+
