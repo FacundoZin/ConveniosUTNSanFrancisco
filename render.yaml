@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: convenios-utn-api
+    runtime: docker
+    rootDir: APIconvenios
+    branch: master
+    plan: free
+    healthCheckPath: /health
+    buildFilter:
+      paths:
+        - APIconvenios/**
+        - render.yaml
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+      - key: Storage__DataDir
+        value: /app/data
+      - key: AuthCookie__CrossSite
+        value: "true"
+      - key: ENABLE_SWAGGER
+        value: "true"
+      - key: SEED_ON_STARTUP
+        value: "true"
+      - key: Cors__AllowedOrigins
+        value: https://*.vercel.app
+      - key: ADMIN_USER__NAME
+        sync: false
+      - key: ADMIN_USER__PASSWORD
+        sync: false
+      - key: ADMIN_USER__DISPLAY_NAME
+        sync: false

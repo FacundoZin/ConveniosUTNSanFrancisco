@@ -11,9 +11,8 @@ using APIconvenios.Repositorio;
 using APIconvenios.Services;
 using APIconvenios.UnitOfWork;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
-
-var builder = WebApplication.CreateBuilder(args);
 
 // Carga variables desde el archivo .env si existe (no se commitea al repositorio).
 // No pisa variables ya definidas en el entorno real: tienen prioridad las del sistema.
@@ -47,9 +46,24 @@ static void CargarDotEnv()
 
 CargarDotEnv();
 
+var builder = WebApplication.CreateBuilder(args);
+
 builder.Host.UseWindowsService(Options => Options.ServiceName = "API Convenios UTN");
 
-builder.WebHost.UseUrls("http://localhost:8888");
+var port = Environment.GetEnvironmentVariable("PORT");
+var runningInContainer = string.Equals(
+    Environment.GetEnvironmentVariable("DOTNET_RUNNING_IN_CONTAINER"),
+    "true",
+    StringComparison.OrdinalIgnoreCase);
+
+if (!string.IsNullOrWhiteSpace(port))
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+}
+else if (!runningInContainer)
+{
+    builder.WebHost.UseUrls("http://localhost:8888");
+}
 
 // Add services to the container.
 
@@ -70,21 +84,27 @@ var LogPath = Path.Combine(
     "Logs"
 );*/
 
-var LogPath = Path.Combine(
-    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-    "SistemaConveniosUTNv3",
-    "Logs"
-);
+var configuredDataDir = builder.Configuration["Storage:DataDir"];
+string baseDataDir;
+string LogPath;
+if (!string.IsNullOrWhiteSpace(configuredDataDir))
+{
+    baseDataDir = configuredDataDir;
+    LogPath = Path.Combine(baseDataDir, "logs", "api.log");
+}
+else
+{
+    baseDataDir = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+        "SistemaConveniosUTNv3"
+    );
+    LogPath = Path.Combine(baseDataDir, "Logs");
+}
 
-var dbPath = Path.Combine(
-    Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-    "SistemaConveniosUTNv3",
-    "SistemaConveniosUTN.db"
-);
-
-
+var dbPath = Path.Combine(baseDataDir, "SistemaConveniosUTN.db");
 
 Directory.CreateDirectory(Path.GetDirectoryName(dbPath)!);
+Directory.CreateDirectory(Path.GetDirectoryName(LogPath)!);
 
 builder.Services.AddDbContextFactory<ApplicationDbContext>(opt =>
     opt.UseSqlite($"Data Source={dbPath}"));
@@ -117,18 +137,70 @@ builder.Services.AddSingleton<ILogger>(new FileLogger(LogPath));
 builder.Services.AddHostedService<BackgroundSetConvStateService>();
 
 
+static bool IsOriginAllowed(string? origin, string[] configuredOrigins, bool allowLocalOrigins)
+{
+    if (string.IsNullOrWhiteSpace(origin))
+        return false;
+
+    if (allowLocalOrigins &&
+        (origin == "http://localhost:5173" ||
+         origin == "http://127.0.0.1:5173" ||
+         origin == "null" ||
+         origin.StartsWith("file://", StringComparison.OrdinalIgnoreCase)))
+    {
+        return true;
+    }
+
+    if (!Uri.TryCreate(origin, UriKind.Absolute, out var originUri))
+        return false;
+
+    foreach (var pattern in configuredOrigins)
+    {
+        var trimmed = pattern.Trim().TrimEnd('/');
+        if (string.IsNullOrEmpty(trimmed))
+            continue;
+
+        if (string.Equals(origin.TrimEnd('/'), trimmed, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        // Supports wildcard subdomains such as https://*.vercel.app (never matches bare apex domain)
+        const string wildcardMarker = "://*.";
+        var wildcardIdx = trimmed.IndexOf(wildcardMarker, StringComparison.OrdinalIgnoreCase);
+        if (wildcardIdx > 0)
+        {
+            var expectedScheme = trimmed[..wildcardIdx];
+            var baseDomain = trimmed[(wildcardIdx + wildcardMarker.Length)..];
+            if (string.Equals(originUri.Scheme, expectedScheme, StringComparison.OrdinalIgnoreCase) &&
+                originUri.IsDefaultPort &&
+                originUri.Host.EndsWith("." + baseDomain, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+var configuredOrigins = (builder.Configuration["Cors:AllowedOrigins"] ?? string.Empty)
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+var crossSiteCookie = builder.Configuration.GetValue<bool>("AuthCookie:CrossSite");
+var allowLocalOrigins = builder.Environment.IsDevelopment() || !crossSiteCookie;
+
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("MiPolicyElectron", policy =>
     {
-        // Orígenes explícitos: el dev server de Vite y la app Electron (file:// => origen "null").
-        // Se requiere AllowCredentials para que la cookie de sesión funcione cross-origin;
-        // AllowAnyOrigin no es compatible con credenciales.
-        policy.SetIsOriginAllowed(origin =>
-                origin == "http://localhost:5173" ||
-                origin == "http://127.0.0.1:5173" ||
-                origin == "null" ||
-                (origin != null && origin.StartsWith("file://", StringComparison.OrdinalIgnoreCase)))
+        // Orígenes explícitos: Vite/Electron solo cuando no hay cookie cross-site de producción,
+        // más los orígenes configurados en Cors:AllowedOrigins.
+        policy.SetIsOriginAllowed(origin => IsOriginAllowed(origin, configuredOrigins, allowLocalOrigins))
               .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials();
@@ -146,8 +218,10 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     {
         options.Cookie.Name = "convenios_auth";
         options.Cookie.HttpOnly = true;
-        options.Cookie.SameSite = SameSiteMode.Lax;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.Cookie.SameSite = crossSiteCookie ? SameSiteMode.None : SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = crossSiteCookie
+            ? CookieSecurePolicy.Always
+            : CookieSecurePolicy.SameAsRequest;
         options.ExpireTimeSpan = TimeSpan.FromHours(12);
         options.SlidingExpiration = true;
 
@@ -207,18 +281,28 @@ using (var scope = app.Services.CreateScope())
         Console.WriteLine($"Usuario admin '{adminUsername}' creado.");
     }
 
-    // 👉 Lógica de Seeding por consola
+    // 👉 Lógica de Seeding por consola o al iniciar en entornos de prueba
     if (args.Contains("--seed"))
     {
         DbSeeder.Seed(dbContext);
         Console.WriteLine("Seeding finalizado. Saliendo...");
         return;
     }
+
+    if (string.Equals(Environment.GetEnvironmentVariable("SEED_ON_STARTUP"), "true", StringComparison.OrdinalIgnoreCase) &&
+        !dbContext.Empresas.Any())
+    {
+        DbSeeder.Seed(dbContext);
+    }
 }
 
 // Configure the HTTP request pipeline.
+app.UseForwardedHeaders();
 
-if (app.Environment.IsDevelopment())
+var enableSwagger = app.Environment.IsDevelopment() ||
+    string.Equals(Environment.GetEnvironmentVariable("ENABLE_SWAGGER"), "true", StringComparison.OrdinalIgnoreCase);
+
+if (enableSwagger)
 {
     app.UseSwagger();
     app.UseSwaggerUI();
@@ -231,6 +315,7 @@ app.UseMiddleware<GlobalExceptionHandler>();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 app.MapControllers();
 
 app.Run();

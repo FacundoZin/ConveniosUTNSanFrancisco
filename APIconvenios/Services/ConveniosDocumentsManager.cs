@@ -1,4 +1,4 @@
-﻿using APIconvenios.Common;
+using APIconvenios.Common;
 using APIconvenios.DTOs.Archivo;
 using APIconvenios.DTOs.Convenios;
 using APIconvenios.Helpers.Mappers;
@@ -11,10 +11,24 @@ namespace APIconvenios.Services
     public class ConveniosDocumentsManager : IConveniosDocumentManager
     {
         private readonly _UnitOfWork _UnitOfWork;
-        private readonly string directorioArchivos = @"C:\conveniosdocuments\";
-        public ConveniosDocumentsManager(_UnitOfWork unitOfWork)
+        private readonly string directorioArchivos;
+
+        public ConveniosDocumentsManager(_UnitOfWork unitOfWork, IConfiguration configuration)
         {
             _UnitOfWork = unitOfWork;
+
+            var configuredDocumentsPath = configuration["Storage:DocumentsPath"];
+            if (!string.IsNullOrWhiteSpace(configuredDocumentsPath))
+            {
+                directorioArchivos = configuredDocumentsPath;
+            }
+            else
+            {
+                var dataDir = configuration["Storage:DataDir"];
+                directorioArchivos = !string.IsNullOrWhiteSpace(dataDir)
+                    ? Path.Combine(dataDir, "documents")
+                    : @"C:\conveniosdocuments\";
+            }
         }
 
         public async Task<Result<bool>> DeleteDocument(int idDocumento)
