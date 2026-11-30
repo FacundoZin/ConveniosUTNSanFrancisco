@@ -1,7 +1,15 @@
 <template>
   <div class="card shadow-sm h-100">
-    <div class="card-body">
-      <h6 class="card-title text-primary mb-3">{{ convenio.titulo || 'Sin título' }}</h6>
+    <div class="card-body position-relative">
+      <router-link
+        class="btn btn-sm btn-outline-primary rounded-circle card-navigation"
+        :to="{ name: 'VistaConvenioMarco', params: { id: convenio.id } }"
+        :aria-label="`Ver convenio marco: ${convenio.titulo || convenio.numeroconvenio || ''}`"
+        title="Ver convenio marco"
+      >
+        <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+      </router-link>
+      <h6 class="card-title text-primary mb-3 pe-5">{{ convenio.titulo || 'Sin título' }}</h6>
 
       <div class="card-text">
         <div class="d-flex align-items-center mb-2">
@@ -45,3 +53,16 @@ defineProps<{
   convenio: ConvenioMarcoDto
 }>()
 </script>
+
+<style scoped>
+.card-navigation {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  width: 2rem;
+  height: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+</style>
