@@ -125,11 +125,36 @@
 
                   <div class="dropdown w-100">
                     <button
-                      class="btn btn-light border w-100 text-start"
+                      class="btn btn-light border w-100 d-flex align-items-center justify-content-between gap-2 career-selector-trigger"
                       type="button"
                       data-bs-toggle="dropdown"
+                      :title="selectedCareerNames.join(', ') || 'Seleccionar carreras'"
+                      :aria-label="
+                        selectedCareerNames.length
+                          ? `Carreras seleccionadas: ${selectedCareerNames.join(', ')}`
+                          : 'Seleccionar carreras'
+                      "
                     >
-                      Seleccionar...
+                      <span class="career-selector-value">
+                        <template v-if="selectedCareerNames.length">
+                          <span
+                            v-for="career in selectedCareerNames.slice(0, 2)"
+                            :key="career"
+                            class="career-chip"
+                            :title="career"
+                          >
+                            {{ career }}
+                          </span>
+                          <span v-if="selectedCareerNames.length > 2" class="career-chip-count">
+                            +{{ selectedCareerNames.length - 2 }}
+                          </span>
+                        </template>
+                        <span v-else class="text-muted">Seleccionar carreras...</span>
+                      </span>
+                      <i
+                        class="bi bi-chevron-down small text-secondary flex-shrink-0"
+                        aria-hidden="true"
+                      ></i>
                     </button>
 
                     <ul class="dropdown-menu w-100" data-bs-auto-close="outside">
@@ -454,6 +479,14 @@ const {
 
 const toast = useAppToast()
 
+const selectedCareerNames = computed(() => {
+  const selectedIds = ConvenioEspecificoRequest.value.idCarreras ?? []
+
+  return Carreras.filter((career) => career.id != null && selectedIds.includes(career.id))
+    .map((career) => career.nombre)
+    .filter((name): name is string => Boolean(name))
+})
+
 const empresaOptions = computed(() => {
   return empresas.value.map((e) => ({
     id: e.idEmpresa,
@@ -508,6 +541,44 @@ const irAlConvenio = () => {
 </script>
 
 <style scoped>
+.career-selector-trigger {
+  min-height: 2.75rem;
+}
+
+.career-selector-value {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 0.375rem;
+  overflow: hidden;
+}
+
+.career-chip,
+.career-chip-count {
+  flex: 0 1 auto;
+  overflow: hidden;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.career-chip {
+  max-width: 44%;
+  padding: 0 0.55rem;
+  background-color: var(--bs-primary-bg-subtle);
+  color: var(--bs-primary-text-emphasis);
+}
+
+.career-chip-count {
+  padding: 0 0.4rem;
+  background-color: var(--bs-secondary-bg);
+  color: var(--bs-secondary-color);
+}
+
 .wizard-root {
   display: flex;
   flex: 1 1 auto;
