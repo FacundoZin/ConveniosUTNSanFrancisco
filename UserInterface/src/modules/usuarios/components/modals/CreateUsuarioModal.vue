@@ -18,7 +18,7 @@
           <button
             type="button"
             class="btn-close"
-            @click="emit('close')"
+            @click="cerrarFormulario"
             aria-label="Cerrar"
           ></button>
         </div>
@@ -102,7 +102,7 @@
               <button
                 type="button"
                 class="btn btn-outline-secondary rounded-pill px-4"
-                @click="emit('close')"
+                @click="cerrarFormulario"
               >
                 Cancelar
               </button>
@@ -131,10 +131,10 @@
 <script setup lang="ts">
 import UsuarioService from '@/modules/usuarios/services/UsuarioService'
 import type { InsertUsuarioDto } from '@/Types/Usuarios/InsertUsuarioDto'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { POSITION, useToast } from 'vue-toastification'
 
-defineProps<{
+const props = defineProps<{
   show: boolean
 }>()
 
@@ -209,6 +209,18 @@ const resetForm = () => {
   confirmarPassword.value = ''
   errorValidacion.value = null
 }
+
+const cerrarFormulario = () => {
+  resetForm()
+  emit('close')
+}
+
+watch(
+  () => props.show,
+  (show, anterior) => {
+    if (!show && anterior) resetForm()
+  },
+)
 </script>
 
 <style scoped>
