@@ -14,7 +14,28 @@ const isSimpleHeaderRoute = computed(() => {
 <template>
   <SimpleHeader v-if="isSimpleHeaderRoute" />
   <Header v-else />
-  <router-view />
+  <router-view v-slot="{ Component, route }">
+    <Transition name="page">
+      <component :is="Component" :key="route.fullPath" />
+    </Transition>
+  </router-view>
 </template>
 
-<style scoped></style>
+<style>
+.page-enter-active {
+  transition:
+    opacity 280ms ease,
+    transform 280ms ease;
+}
+
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-active {
+    transition: none;
+  }
+}
+</style>
