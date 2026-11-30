@@ -35,7 +35,7 @@ const handleSubmit = async () => {
 </script>
 
 <template>
-  <div class="container d-flex justify-content-center align-items-center min-vh-100">
+  <div class="container login-page d-flex justify-content-center align-items-center">
     <div class="card border-0 shadow-sm rounded-4 p-4" style="max-width: 400px; width: 100%">
       <div class="card-body">
         <div class="text-center mb-4">
@@ -94,3 +94,9 @@ const handleSubmit = async () => {
     </div>
   </div>
 </template>
+
+<style scoped>
+.login-page {
+  min-height: calc(100vh - 80px);
+}
+</style>
