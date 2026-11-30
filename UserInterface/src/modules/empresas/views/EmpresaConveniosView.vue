@@ -10,6 +10,12 @@ import { storeToRefs } from 'pinia'
 const route = useRoute()
 const router = useRouter()
 const empresaId = Number(route.params.id)
+const returnTo =
+  typeof route.query.returnTo === 'string' &&
+  route.query.returnTo.startsWith('/') &&
+  !route.query.returnTo.startsWith('//')
+    ? route.query.returnTo
+    : null
 
 const store = useEmpresaStore()
 const { currentEmpresa: empresaData } = storeToRefs(store)
@@ -48,6 +54,10 @@ const getEstadoTexto = (estado: EstadoConvenio) => {
   return EstadoConvenioTexto[estado] || 'Desconocido'
 }
 
+const volver = () => {
+  router.push(returnTo ?? { name: 'Empresas' })
+}
+
 const goToMarco = (idConveino: number) => {
   router.push({ name: 'VistaConvenioMarco', params: { id: idConveino } })
 }
@@ -67,10 +77,10 @@ onMounted(() => {
     <div class="mb-4">
       <button 
         class="btn btn-link text-decoration-none p-0 d-flex align-items-center gap-2 text-primary fw-semibold transition-all hover-translate-x"
-        @click="router.push({ name: 'Empresas' })"
+        @click="volver"
       >
         <i class="bi bi-arrow-left-circle-fill fs-4"></i>
-        <span>Volver al Panel de Empresas</span>
+        <span>{{ returnTo ? 'Volver al convenio' : 'Volver al Panel de Empresas' }}</span>
       </button>
     </div>
 
@@ -234,8 +244,8 @@ onMounted(() => {
       <i class="bi bi-exclamation-octagon display-4 d-block mb-3"></i>
       <h4>Algo salió mal</h4>
       <p>{{ error }}</p>
-      <button class="btn btn-outline-danger rounded-pill mt-3" @click="router.push('/empresas')">
-        Volver a Empresas
+      <button class="btn btn-outline-danger rounded-pill mt-3" @click="volver">
+        {{ returnTo ? 'Volver al convenio' : 'Volver a Empresas' }}
       </button>
     </div>
   </div>
