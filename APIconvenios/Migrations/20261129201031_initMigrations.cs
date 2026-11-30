@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace APIconvenios.Migrations
 {
     /// <inheritdoc />
-    public partial class MigracionInicial : Migration
+    public partial class initMigrations : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -71,7 +71,7 @@ namespace APIconvenios.Migrations
                     Nombre = table.Column<string>(type: "TEXT", nullable: false),
                     Apellido = table.Column<string>(type: "TEXT", nullable: false),
                     Email = table.Column<string>(type: "TEXT", nullable: true),
-                    Telefono = table.Column<string>(type: "TEXT", nullable: true),
+                    Telefono = table.Column<string>(type: "TEXT", nullable: false),
                     Legajo = table.Column<int>(type: "INTEGER", nullable: true),
                     RolInvolucrado = table.Column<int>(type: "INTEGER", nullable: false),
                     IdCarrera = table.Column<int>(type: "INTEGER", nullable: true),
@@ -282,6 +282,12 @@ namespace APIconvenios.Migrations
                 name: "IX_Involucrados_IdCarrera",
                 table: "Involucrados",
                 column: "IdCarrera");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Involucrados_Nombre_Apellido_Telefono",
+                table: "Involucrados",
+                columns: new[] { "Nombre", "Apellido", "Telefono" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_InvolucradosConvenioEspecifico_InvolucradosId",

@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace APIconvenios.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20260825134204_MigracionInicial")]
-    partial class MigracionInicial
+    [Migration("20261129201031_initMigrations")]
+    partial class initMigrations
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -267,6 +267,7 @@ namespace APIconvenios.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Telefono")
+                        .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.HasKey("Id");
@@ -274,6 +275,9 @@ namespace APIconvenios.Migrations
                     b.HasIndex("AreaId");
 
                     b.HasIndex("IdCarrera");
+
+                    b.HasIndex("Nombre", "Apellido", "Telefono")
+                        .IsUnique();
 
                     b.ToTable("Involucrados");
                 });
