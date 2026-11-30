@@ -18,17 +18,53 @@
 
       <div class="col-md-6">
         <label class="form-label">Teléfono</label>
-        <input v-model="form.telefono" type="text" class="form-control" required />
+        <div class="input-group">
+          <span class="input-group-text text-muted" aria-hidden="true">
+            <i class="bi bi-telephone"></i>
+          </span>
+          <input
+            v-model="form.telefono"
+            type="text"
+            class="form-control"
+            :class="{ 'is-invalid': telefonoTieneCaracteresInvalidos }"
+            inputmode="numeric"
+            autocomplete="tel"
+            placeholder="Solo números"
+            aria-describedby="telefono-ayuda"
+            required
+          />
+        </div>
+        <div
+          v-if="telefonoTieneCaracteresInvalidos"
+          id="telefono-ayuda"
+          class="invalid-feedback d-block"
+        >
+          ¡Ups! El teléfono solo puede tener números.
+        </div>
+        <div v-else id="telefono-ayuda" class="form-text">
+          Ingresá el número sin espacios ni guiones.
+        </div>
       </div>
 
       <div class="col-md-6">
         <label class="form-label">Legajo</label>
         <input
-          v-model.number="form.legajo"
-          type="number"
+          v-model="legajoInput"
+          type="text"
           class="form-control"
+          :class="{ 'is-invalid': legajoTieneCaracteresInvalidos }"
+          inputmode="numeric"
           placeholder="Opcional"
+          aria-describedby="legajo-ayuda"
         />
+        <div
+          v-if="legajoTieneCaracteresInvalidos"
+          id="legajo-ayuda"
+          class="invalid-feedback d-block"
+        >
+          ¡Ups! El legajo solo puede tener números.
+        </div>
+        <div v-else id="legajo-ayuda" class="form-text">Si tenés legajo, ingresalo solo con números.</div>
       </div>
 
       <div class="col-md-6">
@@ -43,13 +79,41 @@
       </div>
 
       <div class="col-md-6">
-        <label class="form-label">area</label>
-        <select v-model.number="form.idCarrera" class="form-select" required>
-          <option value="" disabled>Seleccione una area...</option>
-          <option v-for="area in areas" :key="area.id" :value="area.id">
-            {{ area.nombre }}
-          </option>
-        </select>
+        <label class="form-label">Área</label>
+        <div class="dropdown w-100">
+          <button
+            class="btn btn-light border w-100 d-flex align-items-center justify-content-between gap-2 area-selector-trigger"
+            type="button"
+            data-bs-toggle="dropdown"
+            aria-expanded="false"
+            :aria-label="areaSeleccionada ? `Área seleccionada: ${areaSeleccionada.nombre}` : 'Seleccionar área'"
+            :aria-describedby="!form.idCarrera ? 'area-ayuda' : undefined"
+          >
+            <span v-if="areaSeleccionada" class="area-chip">
+              <i class="bi bi-diagram-3 me-1" aria-hidden="true"></i>
+              {{ areaSeleccionada.nombre }}
+            </span>
+            <span v-else id="area-ayuda" class="text-muted">Seleccionar un área...</span>
+            <i class="bi bi-chevron-down small text-secondary" aria-hidden="true"></i>
+          </button>
+          <ul class="dropdown-menu w-100">
+            <li v-for="area in areas" :key="area.id">
+              <button
+                class="dropdown-item d-flex align-items-center justify-content-between"
+                :class="{ active: form.idCarrera === area.id }"
+                type="button"
+                @click="form.idCarrera = area.id ?? 0"
+              >
+                {{ area.nombre }}
+                <i
+                  v-if="form.idCarrera === area.id"
+                  class="bi bi-check2"
+                  aria-hidden="true"
+                ></i>
+              </button>
+            </li>
+          </ul>
+        </div>
       </div>
 
       <div class="col-12 text-end mt-4">
@@ -71,7 +135,7 @@
 import InvolucradoService from '@/modules/involucrados/services/InvolucradoService'
 import type { InsertInvolucradosDto } from '@/Types/Involucrados/InsertInvolucrados'
 import { areasList } from '@/Types/AreasInvolucradas/AreasInvolucradas'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useAppToast } from '@/Services/toastService'
 
 const props = defineProps<{
@@ -83,6 +147,16 @@ const toast = useAppToast()
 
 const areas = areasList
 const isValidating = ref(false)
+const legajoInput = ref('')
+const telefonoTieneCaracteresInvalidos = computed(
+  () => form.value.telefono !== '' && !/^\d+$/.test(form.value.telefono),
+)
+const legajoTieneCaracteresInvalidos = computed(
+  () => legajoInput.value !== '' && !/^\d+$/.test(legajoInput.value),
+)
+const areaSeleccionada = computed(() =>
+  areas.find((area) => area.id === form.value.idCarrera),
+)
 
 const form = ref<InsertInvolucradosDto>({
   nombre: '',
@@ -99,6 +173,16 @@ const normalize = (s: string | null | undefined) => (s ?? '').toLowerCase().trim
 const agregar = async () => {
   if (!form.value.telefono || !form.value.telefono.trim()) {
     toast.error('El teléfono es obligatorio')
+    return
+  }
+
+  if (!/^\d+$/.test(form.value.telefono)) {
+    toast.error('¡Ups! El teléfono solo puede tener números.')
+    return
+  }
+
+  if (legajoTieneCaracteresInvalidos.value) {
+    toast.error('¡Ups! El legajo solo puede tener números.')
     return
   }
 
@@ -144,7 +228,7 @@ const agregar = async () => {
     apellido: form.value.apellido,
     email: form.value.email ? form.value.email : null,
     telefono: form.value.telefono ? form.value.telefono.trim() : '',
-    legajo: form.value.legajo ? form.value.legajo : null,
+    legajo: legajoInput.value ? Number(legajoInput.value) : null,
     idCarrera: form.value.idCarrera,
     rolInvolucrado: form.value.rolInvolucrado,
   }
@@ -161,6 +245,7 @@ const agregar = async () => {
     idCarrera: 0,
     rolInvolucrado: 0,
   }
+  legajoInput.value = ''
 }
 </script>
 
@@ -177,5 +262,22 @@ input::-webkit-inner-spin-button {
 input[type='number'] {
   -moz-appearance: textfield;
   appearance: textfield;
+}
+
+.area-selector-trigger {
+  min-height: 2.375rem;
+}
+
+.area-chip {
+  overflow: hidden;
+  padding: 0 0.55rem;
+  border-radius: 999px;
+  background-color: var(--bs-primary-bg-subtle);
+  color: var(--bs-primary-text-emphasis);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.5rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>
