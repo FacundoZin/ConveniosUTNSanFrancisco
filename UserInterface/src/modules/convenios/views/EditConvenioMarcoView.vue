@@ -254,10 +254,11 @@ import ConveniosEspecificosTable from '@/modules/convenios/components/ConveniosE
 import EmpresaCard from '@/modules/empresas/components/EmpresaCard.vue'
 import SearchableSelect from '@/modules/shared/components/SearchableSelect.vue'
 import { useUpdateConvMarcoComposable } from '@/modules/convenios/composables/UpdateConvMarcoComposable'
-import { POSITION, useToast } from 'vue-toastification'
+import { useAppToast } from '@/Services/toastService'
+import { POSITION } from 'vue-toastification'
 import { computed, ref } from 'vue'
 
-const toast = useToast()
+const toast = useAppToast()
 const {
   infoConvenioMarcoCompleta,
   ConvenioMarcoRequest,

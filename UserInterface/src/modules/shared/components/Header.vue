@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AuthService from '@/modules/auth/services/AuthService'
 import { useAuthStore } from '@/modules/auth/stores/authStore'
+import { clearToasts } from '@/Services/toastService'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -8,6 +9,7 @@ const authStore = useAuthStore()
 const router = useRouter()
 
 const cerrarSesion = async () => {
+  clearToasts()
   await AuthService.logout()
   authStore.limpiarSesion()
   router.push('/login')

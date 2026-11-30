@@ -5,9 +5,10 @@ import UsuarioService from '@/modules/usuarios/services/UsuarioService'
 import type { RolUsuario } from '@/Types/Usuarios/UsuarioDto'
 import type { UsuarioDto } from '@/Types/Usuarios/UsuarioDto'
 import { onMounted, ref } from 'vue'
-import { POSITION, useToast } from 'vue-toastification'
+import { useAppToast } from '@/Services/toastService'
+import { POSITION } from 'vue-toastification'
 
-const toast = useToast()
+const toast = useAppToast()
 
 const usuarios = ref<UsuarioDto[]>([])
 const isLoading = ref(false)

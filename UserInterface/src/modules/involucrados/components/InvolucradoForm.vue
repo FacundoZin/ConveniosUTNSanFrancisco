@@ -72,14 +72,14 @@ import InvolucradoService from '@/modules/involucrados/services/InvolucradoServi
 import type { InsertInvolucradosDto } from '@/Types/Involucrados/InsertInvolucrados'
 import { areasList } from '@/Types/AreasInvolucradas/AreasInvolucradas'
 import { ref } from 'vue'
-import { useToast } from 'vue-toastification'
+import { useAppToast } from '@/Services/toastService'
 
 const props = defineProps<{
   involucradosExistentes?: InsertInvolucradosDto[]
 }>()
 
 const emit = defineEmits<{ (evento: 'agregar', inv: InsertInvolucradosDto): void }>()
-const toast = useToast()
+const toast = useAppToast()
 
 const areas = areasList
 const isValidating = ref(false)

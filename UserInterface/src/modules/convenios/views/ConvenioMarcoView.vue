@@ -173,14 +173,15 @@ import type { InfoConvenioMarcoDto } from '@/Types/ViewModels/ViewModels'
 import { isAxiosError } from 'axios'
 import { onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { POSITION, useToast } from 'vue-toastification'
+import { useAppToast } from '@/Services/toastService'
+import { POSITION } from 'vue-toastification'
 import { useConvenioStore } from '../stores/convenioStore'
 import { storeToRefs } from 'pinia'
 
 const isLoading = ref(false)
 const showDeleteModal = ref(false)
 const errorMessage = ref<string>('')
-const toast = useToast()
+const toast = useAppToast()
 const route = useRoute()
 
 const getId = () => {

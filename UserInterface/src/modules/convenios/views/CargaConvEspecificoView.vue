@@ -277,7 +277,7 @@ import { useCreateConvEspComposable } from '@/modules/convenios/composables/Crea
 import type { InsertInvolucradosDto } from '@/Types/Involucrados/InsertInvolucrados'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { useToast } from 'vue-toastification'
+import { useAppToast } from '@/Services/toastService'
 import { useConvenioStore } from '@/modules/convenios/stores/convenioStore'
 
 const router = useRouter()
@@ -297,7 +297,7 @@ const {
   resetForm,
 } = useCreateConvEspComposable()
 
-const toast = useToast()
+const toast = useAppToast()
 
 const empresaOptions = computed(() => {
   return empresas.value.map((e) => ({

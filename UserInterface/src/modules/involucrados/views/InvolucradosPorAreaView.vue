@@ -3,9 +3,9 @@ import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import InvolucradoService from '@/modules/involucrados/services/InvolucradoService'
 import type { InvolucradosDto } from '@/Types/Involucrados/InvolucradosByArea'
-import { useToast } from 'vue-toastification'
+import { useAppToast } from '@/Services/toastService'
 
-const toast = useToast()
+const toast = useAppToast()
 const router = useRouter()
 
 const loading = ref(false)

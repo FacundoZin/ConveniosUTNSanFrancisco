@@ -120,7 +120,8 @@
 import EmpresaService from '@/modules/empresas/services/EmpresaService';
 import type { InsertEmpresaDto } from '@/Types/Empresa/InsertEmpresa'
 import { ref, watch } from 'vue'
-import { POSITION, useToast } from 'vue-toastification'
+import { useAppToast } from '@/Services/toastService'
+import { POSITION } from 'vue-toastification'
 
 const props = defineProps<{
   show: boolean
@@ -131,7 +132,7 @@ const emit = defineEmits<{
   (e: 'success'): void
 }>()
 
-const toast = useToast()
+const toast = useAppToast()
 const isSubmitting = ref(false)
 
 const form = ref<InsertEmpresaDto>({

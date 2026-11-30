@@ -211,10 +211,10 @@ import SearchableSelect from '@/modules/shared/components/SearchableSelect.vue'
 import { useCreateConvMarcoComposable } from '@/modules/convenios/composables/CreateConvMarcoComposable'
 import { computed, toRefs } from 'vue'
 import { useRouter } from 'vue-router'
-import { useToast } from 'vue-toastification'
+import { useAppToast } from '@/Services/toastService'
 
 const router = useRouter()
-const toast = useToast()
+const toast = useAppToast()
 const convMarcoState = useCreateConvMarcoComposable()
 
 const {

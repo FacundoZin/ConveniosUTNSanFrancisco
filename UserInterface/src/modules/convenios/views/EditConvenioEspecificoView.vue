@@ -279,11 +279,12 @@ import { UseUpdateConvEspComposable } from '@/modules/convenios/composables/Upda
 import type { InsertInvolucradosDto } from '@/Types/Involucrados/InsertInvolucrados'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { POSITION, useToast } from 'vue-toastification'
+import { useAppToast } from '@/Services/toastService'
+import { POSITION } from 'vue-toastification'
 
 const router = useRouter()
 const route = useRoute()
-const toast = useToast()
+const toast = useAppToast()
 
 const {
   IsLoading,

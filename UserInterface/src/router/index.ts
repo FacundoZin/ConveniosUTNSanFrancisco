@@ -10,6 +10,7 @@ import EmpresaConveniosView from '@/modules/empresas/views/EmpresaConveniosView.
 import InvolucradosPorAreaView from '@/modules/involucrados/views/InvolucradosPorAreaView.vue'
 import InvolucradoConveniosView from '@/modules/involucrados/views/InvolucradoConveniosView.vue'
 import { useAuthStore } from '@/modules/auth/stores/authStore'
+import { clearToasts } from '@/Services/toastService'
 import { createRouter, createWebHashHistory } from 'vue-router'
 
 const router = createRouter({
@@ -98,6 +99,12 @@ router.beforeEach(async (to) => {
   // Un usuario no Administrador no puede acceder a rutas que requieren rol de Admin
   if (to.meta.requiresAdmin && !authStore.esAdmin) {
     return '/'
+  }
+})
+
+router.afterEach((to, from, failure) => {
+  if (!failure && to.fullPath !== from.fullPath) {
+    clearToasts()
   }
 })
 

@@ -9,10 +9,11 @@ import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useEmpresaStore } from '../stores/empresaStore'
 import { storeToRefs } from 'pinia'
-import { POSITION, useToast } from 'vue-toastification'
+import { useAppToast } from '@/Services/toastService'
+import { POSITION } from 'vue-toastification'
 
 const router = useRouter()
-const toast = useToast()
+const toast = useAppToast()
 const store = useEmpresaStore()
 const { dashboardEmpresas: empresas, dashboardPagination: pagination } = storeToRefs(store)
 

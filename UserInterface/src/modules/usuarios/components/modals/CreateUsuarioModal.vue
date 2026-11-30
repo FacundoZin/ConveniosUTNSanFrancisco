@@ -132,7 +132,8 @@
 import UsuarioService from '@/modules/usuarios/services/UsuarioService'
 import type { InsertUsuarioDto } from '@/Types/Usuarios/InsertUsuarioDto'
 import { computed, ref, watch } from 'vue'
-import { POSITION, useToast } from 'vue-toastification'
+import { useAppToast } from '@/Services/toastService'
+import { POSITION } from 'vue-toastification'
 
 const props = defineProps<{
   show: boolean
@@ -143,7 +144,7 @@ const emit = defineEmits<{
   (e: 'success'): void
 }>()
 
-const toast = useToast()
+const toast = useAppToast()
 const isSubmitting = ref(false)
 const errorValidacion = ref<string | null>(null)
 const confirmarPassword = ref('')
