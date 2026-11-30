@@ -77,7 +77,7 @@ namespace APIconvenios.Data
                     Email = $"user{i}@utn.edu.ar",
                     Telefono = $"+54911{100000 + i:D6}",
                     Legajo = random.Next(10000, 99999),
-                    RolInvolucrado = (Roles)random.Next(0, 5),
+                    RolInvolucrado = Enum.GetValues<Roles>()[random.Next(Enum.GetValues<Roles>().Length)],
                     IdCarrera = carreras[random.Next(carreras.Count)].Id
                 });
             }

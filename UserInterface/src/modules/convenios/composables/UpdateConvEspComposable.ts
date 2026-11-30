@@ -165,7 +165,7 @@ export function UseUpdateConvEspComposable(): CreateConvenioEspecificoComposable
     UpdateConvEspRequest.value.idMarcoVinculado =
       infoConvenioEspecificoCompleta?.convenioMarcoId ?? null
     UpdateConvEspRequest.value.idCarreras =
-      infoConvenioEspecificoCompleta?.areasInvolucradas
+      infoConvenioEspecificoCompleta?.areasManuales
         ?.map((c) => c.id)
         .filter((id): id is number => id !== undefined) ?? null
 

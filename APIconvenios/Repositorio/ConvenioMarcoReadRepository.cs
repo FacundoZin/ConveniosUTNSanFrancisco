@@ -46,6 +46,10 @@ namespace APIconvenios.Repositorio
             var convenio = await _Context.ConveniosMarcos
                 .Include(cm => cm.Empresa)
                 .Include(cm => cm.ConveniosEspecificos)
+                    .ThenInclude(ce => ce.CarrerasInvolucradas)
+                .Include(cm => cm.ConveniosEspecificos)
+                    .ThenInclude(ce => ce.Involucrados!)
+                        .ThenInclude(i => i.Carrera)
                 .Include(cm => cm.ArchivosAdjuntos)
                 .FirstOrDefaultAsync(cm => cm.Id == id);
 

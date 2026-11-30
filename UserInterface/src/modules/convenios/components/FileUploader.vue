@@ -105,7 +105,13 @@
                 Arrastrá un archivo aquí o hacé clic para seleccionar
               </p>
 
-              <input type="file" class="d-none" ref="fileInput" @change="onFileSelect" />
+              <input
+                type="file"
+                class="d-none"
+                ref="fileInput"
+                accept=".pdf,.docx,.xlsx,.png,.jpg"
+                @change="onFileSelect"
+              />
               <button class="btn btn-outline-primary mt-3" @click="fileInput?.click()">
                 Seleccionar archivo
               </button>
@@ -115,6 +121,9 @@
                   <i class="bi bi-check-circle me-1"></i>{{ archivoSeleccionado.name }}
                 </small>
               </div>
+              <small v-if="errorArchivo" class="d-block mt-3 text-danger">
+                {{ errorArchivo }}
+              </small>
             </div>
           </div>
 
@@ -147,10 +156,38 @@ const emit = defineEmits(['archivo-cargado', 'archivo-eliminado', 'archivo-desca
 const mostrarModal = ref(false)
 const nombreArchivo = ref('')
 const archivoSeleccionado = ref<File | null>(null)
+const errorArchivo = ref('')
 
 const hoveredArchivo = ref<number | null>(null)
 const isDragging = ref(false)
 const fileInput = ref<HTMLInputElement | null>(null)
+
+const MAX_FILE_SIZE = 10 * 1024 * 1024
+const allowedContentTypes = new Map([
+  ['pdf', 'application/pdf'],
+  ['docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+  ['xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
+  ['png', 'image/png'],
+  ['jpg', 'image/jpeg'],
+])
+
+const seleccionarArchivo = (file: File) => {
+  const extension = file.name.split('.').pop()?.toLowerCase()
+  if (!extension || allowedContentTypes.get(extension) !== file.type.toLowerCase()) {
+    archivoSeleccionado.value = null
+    errorArchivo.value = 'Solo se permiten archivos PDF, DOCX, XLSX, PNG y JPG'
+    return
+  }
+
+  if (file.size > MAX_FILE_SIZE) {
+    archivoSeleccionado.value = null
+    errorArchivo.value = 'El archivo no puede superar los 10 MB'
+    return
+  }
+
+  errorArchivo.value = ''
+  archivoSeleccionado.value = file
+}
 
 // Drag & Drop
 const onDragOver = () => (isDragging.value = true)
@@ -158,14 +195,14 @@ const onDragLeave = () => (isDragging.value = false)
 const onDrop = (event: DragEvent) => {
   isDragging.value = false
   const file = event.dataTransfer?.files[0]
-  if (file) archivoSeleccionado.value = file
+  if (file) seleccionarArchivo(file)
 }
 
 // Selector manual
 const onFileSelect = (event: Event) => {
   const target = event.target as HTMLInputElement
   const file = target.files?.[0]
-  if (file) archivoSeleccionado.value = file
+  if (file) seleccionarArchivo(file)
   if (fileInput.value) fileInput.value.value = ''
 }
 
@@ -191,6 +228,7 @@ const cerrarModal = () => {
   mostrarModal.value = false
   nombreArchivo.value = ''
   archivoSeleccionado.value = null
+  errorArchivo.value = ''
   isDragging.value = false
 }
 </script>

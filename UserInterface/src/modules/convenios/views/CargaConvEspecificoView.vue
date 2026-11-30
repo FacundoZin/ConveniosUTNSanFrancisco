@@ -275,7 +275,6 @@ import VincularConvMarco from '@/modules/convenios/components/VincularConvMarco.
 import SearchableSelect from '@/modules/shared/components/SearchableSelect.vue'
 import { useCreateConvEspComposable } from '@/modules/convenios/composables/CreateConvEspComposable'
 import type { InsertInvolucradosDto } from '@/Types/Involucrados/InsertInvolucrados'
-import { RolInvolucrado } from '@/Types/Enums/Enums'
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useToast } from 'vue-toastification'
@@ -319,17 +318,6 @@ const agregarInvolucrado = (nuevo: InsertInvolucradosDto) => {
     return
   }
   involucradosForm.value.push(nuevo)
-
-  if (
-    nuevo.idCarrera != null &&
-    nuevo.idCarrera !== 0 &&
-    nuevo.rolInvolucrado !== RolInvolucrado.Externo
-  ) {
-    const ids = ConvenioEspecificoRequest.value.idCarreras ?? []
-    if (!ids.includes(nuevo.idCarrera)) {
-      ConvenioEspecificoRequest.value.idCarreras = [...ids, nuevo.idCarrera]
-    }
-  }
 }
 
 const agregarArea = (idCarrera: number) => {

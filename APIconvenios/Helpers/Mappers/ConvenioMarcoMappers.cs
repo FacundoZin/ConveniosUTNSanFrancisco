@@ -2,6 +2,7 @@
 using APIconvenios.DTOs.ConvenioEspecifico;
 using APIconvenios.DTOs.ConvenioMarco;
 using APIconvenios.DTOs.Empresa;
+using APIconvenios.Helpers;
 using APIconvenios.Models;
 
 namespace APIconvenios.Helpers.Mappers
@@ -77,6 +78,14 @@ namespace APIconvenios.Helpers.Mappers
 
         public static InfoConvenioMarcoDto ToFullInfo(this ConvenioMarco convenio)
         {
+            var areasInvolucradas = convenio.ConveniosEspecificos?
+                .SelectMany(ce => ce.GetAreasEfectivas())
+                .GroupBy(area => area.Id)
+                .Select(group => group.First())
+                .OrderBy(area => area.Nombre)
+                .Select(area => new Area { Id = area.Id, Nombre = area.Nombre })
+                .ToList();
+
             return new InfoConvenioMarcoDto
             {
                 Id = convenio.Id,
@@ -113,6 +122,8 @@ namespace APIconvenios.Helpers.Mappers
                     EsActa = ce.EsActa,
                     ConvenioType = "especifico"
                 }).ToList(),
+
+                AreasInvolucradas = areasInvolucradas,
 
                 ArchivosAdjuntos = convenio.ArchivosAdjuntos?.Select(aa => new viewArchivoDto
                 {

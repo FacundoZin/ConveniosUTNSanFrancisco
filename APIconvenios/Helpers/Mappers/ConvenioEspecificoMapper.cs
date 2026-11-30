@@ -3,6 +3,7 @@ using APIconvenios.DTOs.ConvenioEspecifico;
 using APIconvenios.DTOs.ConvenioMarco;
 using APIconvenios.DTOs.Empresa;
 using APIconvenios.DTOs.Involucrados;
+using APIconvenios.Helpers;
 using APIconvenios.Models;
 using System.Runtime.CompilerServices;
 
@@ -62,6 +63,12 @@ namespace APIconvenios.Helpers.Mappers
 
         public static InfoConvenioEspeficoDto ToFullInfo(this ConvenioEspecifico convenio)
         {
+            var areasManuales = convenio.CarrerasInvolucradas?.Select(c => new Area
+            {
+                Id = c.Id,
+                Nombre = c.Nombre
+            }).ToList();
+
             return new InfoConvenioEspeficoDto
             {
                 Id = convenio.Id,
@@ -76,7 +83,8 @@ namespace APIconvenios.Helpers.Mappers
                 NumeroResolucion = convenio.NumeroResolucion,
                 Refrendado = convenio.Refrendado,
 
-                AreasInvolucradas = convenio.CarrerasInvolucradas?.Select(c => new Area
+                AreasManuales = areasManuales,
+                AreasInvolucradas = convenio.GetAreasEfectivas().Select(c => new Area
                 {
                     Id = c.Id,
                     Nombre = c.Nombre

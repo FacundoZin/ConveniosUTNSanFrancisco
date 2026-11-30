@@ -10,6 +10,17 @@ namespace APIconvenios.Services
 {
     public class ConveniosDocumentsManager : IConveniosDocumentManager
     {
+        private const long MaxDocumentSizeInBytes = 10 * 1024 * 1024;
+        private static readonly IReadOnlyDictionary<string, string> AllowedDocumentTypes =
+            new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                [".pdf"] = "application/pdf",
+                [".docx"] = "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                [".xlsx"] = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                [".png"] = "image/png",
+                [".jpg"] = "image/jpeg"
+            };
+
         private readonly _UnitOfWork _UnitOfWork;
         private readonly string directorioArchivos;
 
@@ -96,11 +107,28 @@ namespace APIconvenios.Services
                 if (archivoDto.file == null || archivoDto.file.Length == 0)
                     return Result<viewArchivoDto>.Error("No se seleccionó ningún archivo para subir", 400);
 
+                if (archivoDto.file.Length > MaxDocumentSizeInBytes)
+                    return Result<viewArchivoDto>.Error("El archivo no puede superar los 10 MB", 400);
 
-                if (await _UnitOfWork._ArchivosRepository.NameArchivoExist(archivoDto.NombreArchivo))
-                    return Result<viewArchivoDto>.Error($"Ya existe un archivo con el nombre {archivoDto.NombreArchivo}, " +
+                var targetValidation = await ValidateDocumentTargetAsync(archivoDto);
+                if (!targetValidation.Exit)
+                    return Result<viewArchivoDto>.Error(targetValidation.Errormessage, targetValidation.Errorcode);
+
+                var extensionArchivo = Path.GetExtension(archivoDto.file.FileName).ToLowerInvariant();
+                var contentType = NormalizeContentType(archivoDto.file.ContentType);
+                if (!AllowedDocumentTypes.TryGetValue(extensionArchivo, out var expectedContentType) ||
+                    !string.Equals(contentType, expectedContentType, StringComparison.OrdinalIgnoreCase))
+                    return Result<viewArchivoDto>.Error("Solo se permiten archivos PDF, DOCX, XLSX, PNG y JPG", 400);
+
+                var nombreDocumento = Path.GetFileNameWithoutExtension(archivoDto.NombreArchivo.Trim());
+                if (string.IsNullOrWhiteSpace(nombreDocumento) ||
+                    nombreDocumento.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+                    return Result<viewArchivoDto>.Error("El nombre del documento no es válido", 400);
+
+                var nombreFinal = $"{nombreDocumento}{extensionArchivo}";
+                if (await _UnitOfWork._ArchivosRepository.NameArchivoExist(nombreFinal))
+                    return Result<viewArchivoDto>.Error($"Ya existe un archivo con el nombre {nombreFinal}, " +
                         $"porfavor cambie el nombre para que el documento sea unico ", 400);
-
 
                 if (!Directory.Exists(directorioArchivos))
                 {
@@ -114,13 +142,20 @@ namespace APIconvenios.Services
                     }
                 }
 
-                
-                var extensionArchivo = Path.GetExtension(archivoDto.file.FileName); 
-                var nombreFinal = archivoDto.NombreArchivo+extensionArchivo;
+                var directorioSeguro = Path.GetFullPath(directorioArchivos);
+                var nombreFisico = $"{Guid.NewGuid():N}{extensionArchivo}";
+                var rutaCompleta = Path.GetFullPath(Path.Combine(directorioSeguro, nombreFisico));
+                var prefijoDirectorio = Path.EndsInDirectorySeparator(directorioSeguro)
+                    ? directorioSeguro
+                    : directorioSeguro + Path.DirectorySeparatorChar;
 
-                string rutaCompleta = Path.Combine(directorioArchivos, nombreFinal);
+                if (!rutaCompleta.StartsWith(prefijoDirectorio, StringComparison.OrdinalIgnoreCase))
+                    return Result<viewArchivoDto>.Error("La ruta del documento no es válida", 400);
 
-                var ArchivoCreado = await FileUploadTransaction(archivoDto.ToModel(rutaCompleta,extensionArchivo), archivoDto.file, rutaCompleta);
+                var ArchivoCreado = await FileUploadTransaction(
+                    archivoDto.ToModel(rutaCompleta, nombreFinal, contentType),
+                    archivoDto.file,
+                    rutaCompleta);
 
                 if (ArchivoCreado == null)
                     return Result<viewArchivoDto>.Error("se produjo un error inesperado al cargar el documento en el servidor...",
@@ -132,6 +167,30 @@ namespace APIconvenios.Services
             {
                 return Result<viewArchivoDto>.Error("Error al cargar el documento del convenio", 500);
             }
+        }
+
+        private async Task<Result<bool>> ValidateDocumentTargetAsync(InsertArchivoDto archivoDto)
+        {
+            if (archivoDto.ConvenioMarcoId.HasValue == archivoDto.ConvenioEspecificoId.HasValue)
+                return Result<bool>.Error("El documento debe pertenecer a un único convenio", 400);
+
+            if (archivoDto.ConvenioMarcoId is int marcoId)
+            {
+                if (marcoId <= 0 || await _UnitOfWork._ConvenioMarcoRepository.GetByid(marcoId) == null)
+                    return Result<bool>.Error("El convenio marco no existe", 404);
+            }
+            else if (archivoDto.ConvenioEspecificoId is int especificoId)
+            {
+                if (especificoId <= 0 || await _UnitOfWork._ConvenioEspecificoRepository.GetByid(especificoId) == null)
+                    return Result<bool>.Error("El convenio específico no existe", 404);
+            }
+
+            return Result<bool>.Exito(true);
+        }
+
+        private static string NormalizeContentType(string contentType)
+        {
+            return contentType.Split(';', 2)[0].Trim();
         }
 
 

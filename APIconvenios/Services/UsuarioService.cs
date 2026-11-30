@@ -41,7 +41,7 @@ namespace APIconvenios.Services
             if (errorValidacion != null)
                 return Result<UsuarioDto>.Error(errorValidacion, 400);
 
-            if (!Enum.TryParse<RolUsuario>(dto.Rol, ignoreCase: true, out var rol))
+            if (!Enum.TryParse<RolUsuario>(dto.Rol, ignoreCase: true, out var rol) || !Enum.IsDefined(rol))
                 return Result<UsuarioDto>.Error("El rol especificado no es válido.", 400);
 
             await using var ctx = await _contextFactory.CreateDbContextAsync();

@@ -80,6 +80,15 @@
 
     <hr class="my-4" />
 
+    <h5>Áreas involucradas</h5>
+    <AreasCardList
+      v-if="Convenio.areasInvolucradas && Convenio.areasInvolucradas.length > 0"
+      :areas="Convenio.areasInvolucradas"
+    />
+    <div v-else class="text-muted">Aún no hay áreas involucradas en este convenio marco.</div>
+
+    <hr class="my-4" />
+
     <!-- Convenios Especficos -->
     <h5>Convenios Especficos</h5>
     <div class="row">
@@ -153,6 +162,7 @@
 <script setup lang="ts">
 import ConfirmacionModal from '@/modules/shared/components/ConfirmacionModal.vue'
 import ConvEspecificoCardReadOnly from '@/modules/convenios/components/ConvEspecificoCardReadOnly.vue'
+import AreasCardList from '@/modules/involucrados/components/AreasCardList.vue'
 import EmpresaCardReadOnly from '@/modules/empresas/components/EmpresaCardReadOnly.vue'
 import FileUploader from '@/modules/convenios/components/FileUploader.vue'
 import router from '@/router'

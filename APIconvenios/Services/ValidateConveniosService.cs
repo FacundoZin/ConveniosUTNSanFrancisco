@@ -75,6 +75,9 @@ namespace APIconvenios.Services
             var seen = new HashSet<string>();
             foreach (var inv in involucrados)
             {
+                if (!Enum.IsDefined(inv.RolInvolucrado))
+                    return Result<object?>.Error($"El rol del involucrado {inv.Nombre} {inv.Apellido} no es válido", 400);
+
                 if (string.IsNullOrWhiteSpace(inv.Telefono))
                     return Result<object?>.Error($"El involucrado {inv.Nombre} {inv.Apellido} debe tener teléfono obligatorio", 400);
 

@@ -21,6 +21,7 @@ namespace APIconvenios.DTOs.ConvenioMarco
 
         public EmpresaDto? empresa { get; set; }
         public List<ConvenioEspecificoDto>? ConveniosEspecificos { get; set; }
+        public List<Area>? AreasInvolucradas { get; set; }
         public List<viewArchivoDto>? ArchivosAdjuntos { get; set; }
     }
 }

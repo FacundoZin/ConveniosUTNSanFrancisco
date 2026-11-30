@@ -1,4 +1,5 @@
 using APIconvenios.Common;
+using APIconvenios.Common.Enums;
 using APIconvenios.DTOs.Filters;
 using APIconvenios.Helpers.Mappers;
 using APIconvenios.UnitOfWork;
@@ -18,8 +19,13 @@ namespace APIconvenios.Commands.FilterCommands.Commands
 
         public async Task<Result<object>> ExecuteAsync(_UnitOfWork _UnitOfWork)
         {
-           var query = _UnitOfWork._ConvenioEspecificoRepository.GetQueryByFiltering()
-                .Where(convenio => convenio.CarrerasInvolucradas.Any(carrera => carrera.Nombre == _Dto.nombreArea));
+            var query = _UnitOfWork._ConvenioEspecificoRepository.GetQueryByFiltering()
+                 .Where(convenio =>
+                     convenio.CarrerasInvolucradas.Any(carrera => carrera.Nombre == _Dto.nombreArea) ||
+                     convenio.Involucrados!.Any(involucrado =>
+                         involucrado.IdCarrera != null &&
+                         involucrado.RolInvolucrado != Roles.Externo &&
+                         involucrado.Carrera!.Nombre == _Dto.nombreArea));
 
             int total = await query.CountAsync();
             var convenios = await query

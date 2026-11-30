@@ -95,6 +95,7 @@ export interface InfoConvenioEspecificoDto {
   empresa?: EmpresaDto
   involucrados?: InvolucradosDto[]
   documentosAdjuntos?: ViewArchivoDto[]
+  areasManuales?: Area[]
   areasInvolucradas?: Area[]
 }
 
@@ -110,5 +111,6 @@ export interface InfoConvenioMarcoDto {
   refrendado: boolean
   empresa?: EmpresaDto
   conveniosEspecificos?: ConvenioEspecificoDto[]
+  areasInvolucradas?: Area[]
   archivosAdjuntos?: ViewArchivoDto[]
 }
