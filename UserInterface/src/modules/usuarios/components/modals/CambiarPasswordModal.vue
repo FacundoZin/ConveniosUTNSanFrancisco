@@ -18,7 +18,7 @@
           <button
             type="button"
             class="btn-close"
-            @click="emit('close')"
+            @click="cerrarFormulario"
             aria-label="Cerrar"
           ></button>
         </div>
@@ -27,7 +27,7 @@
             Ingrese la nueva contraseña para el usuario
             <strong>{{ usuario.nombre || usuario.username }}</strong>.
           </p>
-          <form @submit.prevent="submitForm" class="row g-3">
+          <form @submit.prevent="submitForm" class="row g-3" autocomplete="off">
             <div class="col-12">
               <label class="form-label fw-semibold">Nueva Contraseña *</label>
               <input
@@ -36,8 +36,19 @@
                 class="form-control shadow-sm border-2"
                 placeholder="Mínimo 8 caracteres"
                 autocomplete="new-password"
+                name="new-password"
+                :class="{
+                  'is-valid': passwordCumpleLongitud,
+                  'is-invalid': newPassword.length > 0 && !passwordCumpleLongitud,
+                }"
                 required
               />
+              <div v-if="passwordCumpleLongitud" class="valid-feedback">
+                La contraseña cumple con el mínimo de 8 caracteres.
+              </div>
+              <div v-else-if="newPassword.length > 0" class="invalid-feedback">
+                La contraseña debe tener al menos 8 caracteres.
+              </div>
             </div>
 
             <div class="col-12">
@@ -48,8 +59,19 @@
                 class="form-control shadow-sm border-2"
                 placeholder="Repita la contraseña"
                 autocomplete="new-password"
+                name="confirm-password"
+                :class="{
+                  'is-valid': contrasenasCoinciden,
+                  'is-invalid': contrasenasNoCoinciden,
+                }"
                 required
               />
+              <div v-if="contrasenasCoinciden" class="valid-feedback">
+                Las contraseñas coinciden.
+              </div>
+              <div v-else-if="contrasenasNoCoinciden" class="invalid-feedback">
+                Las contraseñas no coinciden.
+              </div>
             </div>
 
             <div v-if="errorValidacion" class="col-12">
@@ -63,7 +85,7 @@
               <button
                 type="button"
                 class="btn btn-outline-secondary rounded-pill px-4"
-                @click="emit('close')"
+                @click="cerrarFormulario"
               >
                 Cancelar
               </button>
@@ -92,7 +114,7 @@
 <script setup lang="ts">
 import UsuarioService from '@/modules/usuarios/services/UsuarioService'
 import type { UsuarioDto } from '@/Types/Usuarios/UsuarioDto'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { POSITION, useToast } from 'vue-toastification'
 
 const props = defineProps<{
@@ -110,6 +132,13 @@ const isSubmitting = ref(false)
 const errorValidacion = ref<string | null>(null)
 const newPassword = ref('')
 const confirmarPassword = ref('')
+const passwordCumpleLongitud = computed(() => newPassword.value.length >= 8)
+const contrasenasCoinciden = computed(
+  () => Boolean(confirmarPassword.value) && newPassword.value === confirmarPassword.value,
+)
+const contrasenasNoCoinciden = computed(
+  () => Boolean(confirmarPassword.value) && newPassword.value !== confirmarPassword.value,
+)
 
 const usuarioId = computed(() => props.usuario?.id ?? null)
 
@@ -155,6 +184,18 @@ const resetForm = () => {
   confirmarPassword.value = ''
   errorValidacion.value = null
 }
+
+const cerrarFormulario = () => {
+  resetForm()
+  emit('close')
+}
+
+watch(
+  () => props.show,
+  (show, anterior) => {
+    if (!show && anterior) resetForm()
+  },
+)
 </script>
 
 <style scoped>

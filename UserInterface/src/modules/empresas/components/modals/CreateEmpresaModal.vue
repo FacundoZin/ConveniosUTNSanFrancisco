@@ -18,7 +18,7 @@
           <button
             type="button"
             class="btn-close"
-            @click="emit('close')"
+            @click="cerrarFormulario"
             aria-label="Cerrar"
           ></button>
         </div>
@@ -90,7 +90,7 @@
               <button
                 type="button"
                 class="btn btn-outline-secondary rounded-pill px-4"
-                @click="emit('close')"
+                @click="cerrarFormulario"
               >
                 Cancelar
               </button>
@@ -119,10 +119,10 @@
 <script setup lang="ts">
 import EmpresaService from '@/modules/empresas/services/EmpresaService';
 import type { InsertEmpresaDto } from '@/Types/Empresa/InsertEmpresa'
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { POSITION, useToast } from 'vue-toastification'
 
-defineProps<{
+const props = defineProps<{
   show: boolean
 }>()
 
@@ -181,6 +181,18 @@ const resetForm = () => {
     email: '',
   }
 }
+
+const cerrarFormulario = () => {
+  resetForm()
+  emit('close')
+}
+
+watch(
+  () => props.show,
+  (show, anterior) => {
+    if (!show && anterior) resetForm()
+  },
+)
 </script>
 
 <style scoped>
