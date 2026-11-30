@@ -9,6 +9,7 @@ const authStore = useAuthStore()
 
 const username = ref('')
 const password = ref('')
+const mostrarPassword = ref(false)
 const isLoading = ref(false)
 const error = ref<string | null>(null)
 
@@ -58,14 +59,25 @@ const handleSubmit = async () => {
 
           <div class="mb-3">
             <label for="password" class="form-label">Contraseña</label>
-            <input
-              id="password"
-              v-model="password"
-              type="password"
-              class="form-control"
-              autocomplete="current-password"
-              placeholder="Ingrese su contraseña"
-            />
+            <div class="input-group">
+              <input
+                id="password"
+                v-model="password"
+                :type="mostrarPassword ? 'text' : 'password'"
+                class="form-control"
+                autocomplete="current-password"
+                placeholder="Ingrese su contraseña"
+              />
+              <button
+                type="button"
+                class="btn btn-outline-secondary"
+                :aria-label="mostrarPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                :aria-pressed="mostrarPassword"
+                @click="mostrarPassword = !mostrarPassword"
+              >
+                <i :class="mostrarPassword ? 'bi bi-eye-slash' : 'bi bi-eye'" aria-hidden="true"></i>
+              </button>
+            </div>
           </div>
 
           <div v-if="error" class="alert alert-danger shadow-sm rounded-3" role="alert">
