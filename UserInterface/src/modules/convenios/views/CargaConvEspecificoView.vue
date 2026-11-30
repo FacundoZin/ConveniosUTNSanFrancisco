@@ -1,6 +1,9 @@
 <template>
-  <div class="container mt-4 position-relative">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+  <div
+    class="position-relative"
+    :class="{ 'container mt-4': !props.embedded, 'wizard-root': props.embedded }"
+  >
+    <div v-if="!props.embedded" class="d-flex justify-content-between align-items-center mb-4">
       <button
         v-if="ConvenioCreado"
         @click="irAlConvenio"
@@ -12,249 +15,359 @@
       </button>
     </div>
 
+    <div v-if="props.embedded" class="wizard-progress mb-4">
+      <div class="d-flex justify-content-between gap-2 mb-3">
+        <div
+          v-for="(paso, index) in pasos"
+          :key="paso"
+          class="wizard-step-label d-flex align-items-center gap-2"
+          :class="{ 'is-active': currentStep === index, 'is-complete': currentStep > index }"
+        >
+          <span class="wizard-step-number">{{ currentStep > index ? '✓' : index + 1 }}</span>
+          <span class="small fw-semibold">{{ paso }}</span>
+        </div>
+      </div>
+      <div
+        class="progress"
+        role="progressbar"
+        :aria-valuenow="currentStep + 1"
+        aria-valuemin="1"
+        :aria-valuemax="pasos.length"
+        :aria-label="`Paso ${currentStep + 1} de ${pasos.length}: ${pasos[currentStep]}`"
+      >
+        <div
+          class="progress-bar"
+          :style="{ width: `${((currentStep + 1) / pasos.length) * 100}%` }"
+        ></div>
+      </div>
+    </div>
+
     <div v-if="errorMensaje" class="alert alert-danger" role="alert">
       {{ errorMensaje }}
     </div>
 
-    <form @submit.prevent="guardarConvenio" class="row g-3">
-      <!-- SECCIÓN: Datos del Convenio -->
-      <div class="p-4 bg-light border rounded mb-4">
-        <h4 class="text-primary mb-3">Cargar Información de Convenio Específico</h4>
-
-        <div class="row g-3">
-          <div class="col-md-6">
-            <label class="form-label">Número de Convenio</label>
-            <input
-              v-model="ConvenioEspecificoRequest.insertConvenioDto.numeroConvenio"
-              type="text"
-              class="form-control"
-            />
-          </div>
-
-          <div class="col-md-6">
-            <label class="form-label">Título</label>
-            <input
-              v-model="ConvenioEspecificoRequest.insertConvenioDto.titulo"
-              type="text"
-              class="form-control"
-            />
-          </div>
-
-          <div class="col-md-6">
-            <label class="form-label">Fecha de Firma</label>
-            <input
-              v-model="ConvenioEspecificoRequest.insertConvenioDto.fechaFirmaConvenio"
-              type="date"
-              class="form-control"
-            />
-          </div>
-
-          <div class="col-md-6">
-            <label class="form-label">Fecha de Inicio de Actividades</label>
-            <input
-              v-model="ConvenioEspecificoRequest.insertConvenioDto.fechaInicioActividades"
-              type="date"
-              class="form-control"
-            />
-          </div>
-
-          <div class="col-md-6">
-            <label class="form-label">Fecha de Fin</label>
-            <input
-              v-model="ConvenioEspecificoRequest.insertConvenioDto.fechaFinConvenio"
-              type="date"
-              class="form-control"
-            />
-          </div>
-
-          <div class="col-md-6">
-            <label class="form-label">Carreras</label>
-
-            <div class="dropdown w-100">
-              <button
-                class="btn btn-light border w-100 text-start"
-                type="button"
-                data-bs-toggle="dropdown"
-              >
-                Seleccionar...
-              </button>
-
-              <ul class="dropdown-menu w-100" data-bs-auto-close="outside">
-                <li v-for="carrera in Carreras" :key="carrera.id" @click.stop>
-                  <label class="dropdown-item d-flex align-items-center gap-2">
-                    <input
-                      type="checkbox"
-                      :value="carrera.id"
-                      v-model="ConvenioEspecificoRequest.idCarreras"
-                    />
-                    {{ carrera.nombre }}
-                  </label>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div class="col-12">
-            <label class="form-label">Comentario Opcional</label>
-            <textarea
-              v-model="ConvenioEspecificoRequest.insertConvenioDto.comentarioOpcional"
-              class="form-control"
-              rows="2"
-            ></textarea>
-          </div>
-
-          <div class="col-md-3">
-            <label class="form-label">Estado</label>
-            <select
-              v-model.number="ConvenioEspecificoRequest.insertConvenioDto.estado"
-              class="form-select"
-              required
+    <form
+      ref="formRef"
+      @submit.prevent="guardarConvenio"
+      class="row g-3"
+      :class="{ 'wizard-form': props.embedded }"
+    >
+      <div
+        ref="stepViewportRef"
+        class="col-12"
+        :class="{ 'wizard-step-scroll': props.embedded }"
+        :style="stepHeight === null ? undefined : { height: `${stepHeight}px` }"
+      >
+        <Transition
+          name="wizard-step"
+          mode="out-in"
+          @enter="animateStepHeight"
+          @after-enter="resetStepHeight"
+        >
+          <div :key="props.embedded ? currentStep : 'full'" class="wizard-step-content">
+            <!-- SECCIÓN: Datos del Convenio -->
+            <div
+              v-if="!props.embedded || currentStep === 0"
+              class="p-4 bg-light border rounded mb-4"
             >
-              <option value="" disabled>Seleccionar...</option>
-              <option :value="0">Borrador</option>
-              <option :value="1">Vigente</option>
-              <option :value="2">Finalizado</option>
-            </select>
-          </div>
+              <h4 v-if="!props.embedded" class="text-primary mb-3">
+                Cargar Información de Convenio Específico
+              </h4>
 
-          <div class="col-md-3">
-            <label class="form-label">Número de Resolución</label>
-            <input
-              v-model="ConvenioEspecificoRequest.insertConvenioDto.numeroResolucion"
-              type="text"
-              class="form-control"
-            />
-          </div>
+              <div class="row g-3">
+                <div class="col-md-6">
+                  <label class="form-label">Número de Convenio</label>
+                  <input
+                    v-model="ConvenioEspecificoRequest.insertConvenioDto.numeroConvenio"
+                    type="text"
+                    class="form-control"
+                  />
+                </div>
 
-          <div class="col-md-3">
-            <label class="form-label">Refrendado</label>
-            <select
-              v-model="ConvenioEspecificoRequest.insertConvenioDto.refrendado"
-              class="form-select"
-              required
+                <div class="col-md-6">
+                  <label class="form-label">Título</label>
+                  <input
+                    v-model="ConvenioEspecificoRequest.insertConvenioDto.titulo"
+                    type="text"
+                    class="form-control"
+                  />
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label">Fecha de Firma</label>
+                  <input
+                    v-model="ConvenioEspecificoRequest.insertConvenioDto.fechaFirmaConvenio"
+                    type="date"
+                    class="form-control"
+                  />
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label">Fecha de Inicio de Actividades</label>
+                  <input
+                    v-model="ConvenioEspecificoRequest.insertConvenioDto.fechaInicioActividades"
+                    type="date"
+                    class="form-control"
+                  />
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label">Fecha de Fin</label>
+                  <input
+                    v-model="ConvenioEspecificoRequest.insertConvenioDto.fechaFinConvenio"
+                    type="date"
+                    class="form-control"
+                  />
+                </div>
+
+                <div class="col-md-6">
+                  <label class="form-label">Carreras</label>
+
+                  <div class="dropdown w-100">
+                    <button
+                      class="btn btn-light border w-100 text-start"
+                      type="button"
+                      data-bs-toggle="dropdown"
+                    >
+                      Seleccionar...
+                    </button>
+
+                    <ul class="dropdown-menu w-100" data-bs-auto-close="outside">
+                      <li v-for="carrera in Carreras" :key="carrera.id" @click.stop>
+                        <label class="dropdown-item d-flex align-items-center gap-2">
+                          <input
+                            type="checkbox"
+                            :value="carrera.id"
+                            v-model="ConvenioEspecificoRequest.idCarreras"
+                          />
+                          {{ carrera.nombre }}
+                        </label>
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+
+                <div class="col-12">
+                  <label class="form-label">Comentario Opcional</label>
+                  <textarea
+                    v-model="ConvenioEspecificoRequest.insertConvenioDto.comentarioOpcional"
+                    class="form-control"
+                    rows="2"
+                  ></textarea>
+                </div>
+
+                <div class="col-md-3">
+                  <label class="form-label">Estado</label>
+                  <select
+                    v-model.number="ConvenioEspecificoRequest.insertConvenioDto.estado"
+                    class="form-select"
+                    required
+                  >
+                    <option value="" disabled>Seleccionar...</option>
+                    <option :value="0">Borrador</option>
+                    <option :value="1">Vigente</option>
+                    <option :value="2">Finalizado</option>
+                  </select>
+                </div>
+
+                <div class="col-md-3">
+                  <label class="form-label">Número de Resolución</label>
+                  <input
+                    v-model="ConvenioEspecificoRequest.insertConvenioDto.numeroResolucion"
+                    type="text"
+                    class="form-control"
+                  />
+                </div>
+
+                <div class="col-md-3">
+                  <label class="form-label">Refrendado</label>
+                  <select
+                    v-model="ConvenioEspecificoRequest.insertConvenioDto.refrendado"
+                    class="form-select"
+                    required
+                  >
+                    <option :value="true">Sí</option>
+                    <option :value="false">No</option>
+                  </select>
+                </div>
+
+                <div class="col-md-3">
+                  <label class="form-label">Es acta</label>
+                  <select
+                    v-model="ConvenioEspecificoRequest.insertConvenioDto.esActa"
+                    class="form-select"
+                    required
+                  >
+                    <option :value="true">Sí</option>
+                    <option :value="false">No</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <hr v-if="!props.embedded" class="my-4" />
+
+            <!-- SECCIÓN: Empresa -->
+            <div
+              v-if="!props.embedded || currentStep === 1"
+              class="p-4 bg-light border rounded mb-4"
             >
-              <option :value="true">Sí</option>
-              <option :value="false">No</option>
-            </select>
-          </div>
+              <h4 class="text-primary mb-3">Vincular Convenio con Empresa</h4>
 
-          <div class="col-md-3">
-            <label class="form-label">Es acta</label>
-            <select
-              v-model="ConvenioEspecificoRequest.insertConvenioDto.esActa"
-              class="form-select"
-              required
+              <div class="col-12 mb-3">
+                <div class="form-check form-switch">
+                  <input
+                    class="form-check-input"
+                    type="checkbox"
+                    id="switchNuevaEmpresa"
+                    v-model="cargarNuevaEmpresa"
+                  />
+                  <label class="form-check-label" for="switchNuevaEmpresa"
+                    >Cargar nueva empresa</label
+                  >
+                </div>
+              </div>
+
+              <div v-if="!cargarNuevaEmpresa" class="col-md-6">
+                <label class="form-label">Seleccionar Empresa</label>
+                <SearchableSelect
+                  v-model="empresaForm.id"
+                  :options="empresaOptions"
+                  placeholder="Buscar o seleccionar empresa..."
+                />
+              </div>
+
+              <div v-else class="border rounded p-3 bg-white">
+                <h5 class="mb-3">Nueva Empresa</h5>
+
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label">Nombre</label>
+                    <input v-model="empresaForm.nombre" type="text" class="form-control" required />
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label">Razón Social</label>
+                    <input v-model="empresaForm.razonSocial" type="text" class="form-control" />
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label">CUIT</label>
+                    <input v-model="empresaForm.cuit" type="text" class="form-control" />
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label">Dirección</label>
+                    <input v-model="empresaForm.direccion" type="text" class="form-control" />
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label">Teléfono</label>
+                    <input v-model="empresaForm.telefono" type="text" class="form-control" />
+                  </div>
+
+                  <div class="col-md-6">
+                    <label class="form-label">Email</label>
+                    <input v-model="empresaForm.email" type="email" class="form-control" />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <hr v-if="!props.embedded" class="my-4" />
+
+            <!-- SECCIÓN: Convenio Marco -->
+            <div v-if="!props.embedded" class="p-4 bg-light border rounded mb-4">
+              <h4 class="text-primary mb-3">Vincular Convenio Marco</h4>
+              <VincularConvMarco :request="ConvenioEspecificoRequest" />
+            </div>
+
+            <hr v-if="!props.embedded" class="my-4" />
+
+            <!-- SECCIÓN: Involucrados -->
+            <div
+              v-if="!props.embedded || currentStep === 2"
+              class="p-4 bg-light border rounded mb-4"
             >
-              <option :value="true">Sí</option>
-              <option :value="false">No</option>
-            </select>
-          </div>
-        </div>
-      </div>
+              <h4 class="text-primary mb-3">Cargar Involucrados</h4>
 
-      <hr class="my-4" />
+              <InvolucradoForm
+                :involucrados-existentes="involucradosForm"
+                @agregar="agregarInvolucrado"
+              />
 
-      <!-- SECCIÓN: Empresa -->
-      <div class="p-4 bg-light border rounded mb-4">
-        <h4 class="text-primary mb-3">Vincular Convenio con Empresa</h4>
-
-        <div class="col-12 mb-3">
-          <div class="form-check form-switch">
-            <input
-              class="form-check-input"
-              type="checkbox"
-              id="switchNuevaEmpresa"
-              v-model="cargarNuevaEmpresa"
-            />
-            <label class="form-check-label" for="switchNuevaEmpresa">Cargar nueva empresa</label>
-          </div>
-        </div>
-
-        <div v-if="!cargarNuevaEmpresa" class="col-md-6">
-          <label class="form-label">Seleccionar Empresa</label>
-          <SearchableSelect
-            v-model="empresaForm.id"
-            :options="empresaOptions"
-            placeholder="Buscar o seleccionar empresa..."
-          />
-        </div>
-
-        <div v-else class="border rounded p-3 bg-white">
-          <h5 class="mb-3">Nueva Empresa</h5>
-
-          <div class="row g-3">
-            <div class="col-md-6">
-              <label class="form-label">Nombre</label>
-              <input v-model="empresaForm.nombre" type="text" class="form-control" required />
+              <div class="mt-4 d-flex flex-wrap gap-3">
+                <InvolucradosCard
+                  v-for="(inv, idx) in involucradosForm"
+                  :key="idx"
+                  :involucrado="inv"
+                  @eliminar="eliminarInvolucrado(idx)"
+                />
+              </div>
             </div>
 
-            <div class="col-md-6">
-              <label class="form-label">Razón Social</label>
-              <input v-model="empresaForm.razonSocial" type="text" class="form-control" />
-            </div>
+            <hr v-if="!props.embedded" class="my-4" />
 
-            <div class="col-md-6">
-              <label class="form-label">CUIT</label>
-              <input v-model="empresaForm.cuit" type="text" class="form-control" />
-            </div>
-
-            <div class="col-md-6">
-              <label class="form-label">Dirección</label>
-              <input v-model="empresaForm.direccion" type="text" class="form-control" />
-            </div>
-
-            <div class="col-md-6">
-              <label class="form-label">Teléfono</label>
-              <input v-model="empresaForm.telefono" type="text" class="form-control" />
-            </div>
-
-            <div class="col-md-6">
-              <label class="form-label">Email</label>
-              <input v-model="empresaForm.email" type="email" class="form-control" />
+            <!-- SECCIÓN: Seleccionar Involucrados Existentes -->
+            <div
+              v-if="!props.embedded || currentStep === 2"
+              class="p-4 bg-light border rounded mb-4"
+            >
+              <h4 class="text-primary mb-3">Vincular Involucrados Existentes</h4>
+              <InvolucradosExistentesSelector
+                v-model="ConvenioEspecificoRequest.idsInvolucradosExistentes"
+                @agregar-area="agregarArea"
+              />
             </div>
           </div>
+        </Transition>
+      </div>
+
+      <div
+        v-if="props.embedded"
+        class="col-12 d-flex flex-wrap justify-content-between gap-2 wizard-footer"
+      >
+        <button type="button" class="btn btn-link text-secondary" @click="emit('close')">
+          Cancelar
+        </button>
+        <div class="d-flex gap-2 ms-auto">
+          <button
+            v-if="currentStep > 0"
+            type="button"
+            class="btn btn-outline-secondary rounded-pill px-4"
+            @click="cambiarPaso(currentStep - 1)"
+          >
+            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
+            Anterior
+          </button>
+          <button
+            v-if="currentStep < pasos.length - 1"
+            type="button"
+            class="btn btn-primary rounded-pill px-4"
+            @click="avanzarPaso"
+          >
+            Siguiente
+            <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+          </button>
+          <button
+            v-else
+            type="submit"
+            class="btn btn-success rounded-pill px-4"
+            :disabled="IsLoading"
+          >
+            <span
+              v-if="IsLoading"
+              class="spinner-border spinner-border-sm me-2"
+              role="status"
+              aria-hidden="true"
+            ></span>
+            Crear convenio
+          </button>
         </div>
       </div>
 
-      <hr class="my-4" />
-
-      <!-- SECCIÓN: Convenio Marco -->
-      <div class="p-4 bg-light border rounded mb-4">
-        <h4 class="text-primary mb-3">Vincular Convenio Marco</h4>
-        <VincularConvMarco :request="ConvenioEspecificoRequest" />
-      </div>
-
-      <hr class="my-4" />
-
-      <!-- SECCIÓN: Involucrados -->
-      <div class="p-4 bg-light border rounded mb-4">
-        <h4 class="text-primary mb-3">Cargar Involucrados</h4>
-
-        <InvolucradoForm :involucrados-existentes="involucradosForm" @agregar="agregarInvolucrado" />
-
-        <div class="mt-4 d-flex flex-wrap gap-3">
-          <InvolucradosCard
-            v-for="(inv, idx) in involucradosForm"
-            :key="idx"
-            :involucrado="inv"
-            @eliminar="eliminarInvolucrado(idx)"
-          />
-        </div>
-      </div>
-
-      <hr class="my-4" />
-
-      <!-- SECCIÓN: Seleccionar Involucrados Existentes -->
-      <div class="p-4 bg-light border rounded mb-4">
-        <h4 class="text-primary mb-3">Vincular Involucrados Existentes</h4>
-        <InvolucradosExistentesSelector
-          v-model="ConvenioEspecificoRequest.idsInvolucradosExistentes"
-          @agregar-area="agregarArea"
-        />
-      </div>
-
-      <!-- BOTÓN -->
-      <div class="col-12 text-end">
+      <!-- Botón para el formulario independiente -->
+      <div v-else class="col-12 text-end">
         <button type="submit" class="btn btn-primary">Cargar Convenio</button>
       </div>
     </form>
@@ -275,10 +388,52 @@ import VincularConvMarco from '@/modules/convenios/components/VincularConvMarco.
 import SearchableSelect from '@/modules/shared/components/SearchableSelect.vue'
 import { useCreateConvEspComposable } from '@/modules/convenios/composables/CreateConvEspComposable'
 import type { InsertInvolucradosDto } from '@/Types/Involucrados/InsertInvolucrados'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppToast } from '@/Services/toastService'
 import { useConvenioStore } from '@/modules/convenios/stores/convenioStore'
+import type { ConvenioCreated } from '@/Types/ViewModels/ViewModels'
+
+const props = withDefaults(
+  defineProps<{
+    embedded?: boolean
+  }>(),
+  {
+    embedded: false,
+  },
+)
+
+const emit = defineEmits<{
+  created: [convenio: ConvenioCreated]
+  close: []
+}>()
+
+const pasos = ['Datos y áreas', 'Empresa', 'Personas']
+const currentStep = ref(0)
+const formRef = ref<HTMLFormElement | null>(null)
+const stepViewportRef = ref<HTMLElement | null>(null)
+const stepHeight = ref<number | null>(null)
+
+const avanzarPaso = () => {
+  if (formRef.value?.reportValidity() === false) return
+  cambiarPaso(Math.min(currentStep.value + 1, pasos.length - 1))
+}
+
+const cambiarPaso = (nextStep: number) => {
+  if (stepViewportRef.value) {
+    stepHeight.value = stepViewportRef.value.clientHeight
+  }
+  currentStep.value = nextStep
+}
+
+const animateStepHeight = (element: Element) => {
+  const maxHeight = Math.max(0, Math.min(window.innerHeight * 0.45, window.innerHeight - 352, 448))
+  stepHeight.value = Math.min((element as HTMLElement).scrollHeight, maxHeight)
+}
+
+const resetStepHeight = () => {
+  stepHeight.value = null
+}
 
 const router = useRouter()
 const convenioStore = useConvenioStore()
@@ -339,6 +494,7 @@ const guardarConvenio = async () => {
     convenioStore.invalidateMarcoCache()
     resetForm()
     toast.success('Convenio cargado con éxito')
+    if (props.embedded) emit('created', result)
   } else if (errorMensaje.value) {
     toast.error(errorMensaje.value)
   }
@@ -350,3 +506,101 @@ const irAlConvenio = () => {
   }
 }
 </script>
+
+<style scoped>
+.wizard-root {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 1.25rem 1.5rem;
+}
+
+.wizard-form {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+  margin: 0;
+}
+
+.wizard-step-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: min(45vh, calc(100vh - 22rem), 28rem);
+  overflow-x: hidden;
+  overflow-y: auto;
+  transition: height 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wizard-step-content {
+  width: 100%;
+}
+
+.wizard-footer {
+  flex: 0 0 auto;
+  padding-top: 1rem;
+  border-top: 1px solid var(--bs-border-color);
+}
+
+.wizard-step-label {
+  color: var(--bs-secondary-color);
+  opacity: 0.7;
+  transition:
+    color 180ms ease,
+    opacity 180ms ease;
+}
+
+.wizard-step-label.is-active,
+.wizard-step-label.is-complete {
+  color: var(--bs-primary);
+  opacity: 1;
+}
+
+.wizard-step-number {
+  display: inline-grid;
+  width: 1.75rem;
+  height: 1.75rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.8rem;
+}
+
+.wizard-progress .progress {
+  height: 0.3rem;
+}
+
+.wizard-progress .progress-bar {
+  transition: width 240ms ease;
+}
+
+.wizard-step-enter-active,
+.wizard-step-leave-active {
+  transition:
+    opacity 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.wizard-step-enter-from {
+  opacity: 0;
+  transform: translateX(8px);
+}
+
+.wizard-step-leave-to {
+  opacity: 0;
+  transform: translateX(-8px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wizard-step-label,
+  .wizard-progress .progress-bar,
+  .wizard-step-scroll,
+  .wizard-step-enter-active,
+  .wizard-step-leave-active {
+    transition: none;
+  }
+}
+</style>

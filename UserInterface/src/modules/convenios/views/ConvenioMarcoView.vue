@@ -2,7 +2,7 @@
   <div class="container mt-4" v-if="Convenio?.id">
     <!-- Back Button -->
     <div class="mb-4">
-      <button 
+      <button
         class="btn btn-link text-decoration-none p-0 d-flex align-items-center gap-2 text-primary fw-semibold transition-all hover-translate-x"
         @click="router.back()"
       >
@@ -149,6 +149,53 @@
       @confirmar="confirmarDelete"
       @cancelar="showDeleteModal = false"
     />
+
+    <div
+      v-if="showCreateSpecificModal"
+      class="modal-backdrop-custom"
+      role="presentation"
+      @click.self="showCreateSpecificModal = false"
+      @keydown.esc="showCreateSpecificModal = false"
+    >
+      <section
+        class="modal-dialog modal-dialog-centered modal-lg create-specific-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="createSpecificModalTitle"
+      >
+        <div class="modal-content border-0 shadow-lg rounded-4">
+          <div class="modal-header px-4 py-3 border-bottom">
+            <div>
+              <h2 id="createSpecificModalTitle" class="modal-title fs-5 fw-semibold">
+                <i class="bi bi-file-earmark-plus text-primary me-2" aria-hidden="true"></i>
+                Nuevo convenio específico
+              </h2>
+              <div class="mt-1">
+                <span class="text-muted small">
+                  El convenio específico se vinculará automáticamente a:
+                </span>
+                <div class="fw-semibold text-body text-break">
+                  {{ Convenio.titulo || 'Sin título' }}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="btn-close"
+              aria-label="Cerrar"
+              @click="showCreateSpecificModal = false"
+            ></button>
+          </div>
+          <div class="modal-body">
+            <CargaConvEspecificoView
+              embedded
+              @created="onConvenioEspecificoCreado"
+              @close="showCreateSpecificModal = false"
+            />
+          </div>
+        </div>
+      </section>
+    </div>
   </div>
 
   <!--  mensaje mientras carga -->
@@ -165,11 +212,11 @@ import ConvEspecificoCardReadOnly from '@/modules/convenios/components/ConvEspec
 import AreasCardList from '@/modules/involucrados/components/AreasCardList.vue'
 import EmpresaCardReadOnly from '@/modules/empresas/components/EmpresaCardReadOnly.vue'
 import FileUploader from '@/modules/convenios/components/FileUploader.vue'
+import CargaConvEspecificoView from '@/modules/convenios/views/CargaConvEspecificoView.vue'
 import router from '@/router'
 import ConvenioService from '@/modules/convenios/services/ConvenioService'
 import DocumentService from '@/modules/shared/services/DocumentService'
 import { EstadoConvenioTexto } from '@/Types/Enums/Enums'
-import type { InfoConvenioMarcoDto } from '@/Types/ViewModels/ViewModels'
 import { isAxiosError } from 'axios'
 import { onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -180,6 +227,7 @@ import { storeToRefs } from 'pinia'
 
 const isLoading = ref(false)
 const showDeleteModal = ref(false)
+const showCreateSpecificModal = ref(false)
 const errorMessage = ref<string>('')
 const toast = useAppToast()
 const route = useRoute()
@@ -193,15 +241,13 @@ const getId = () => {
 const store = useConvenioStore()
 const { currentConvenioMarco: Convenio } = storeToRefs(store)
 
-const fetchConvenio = async (forceLoad = false) => {
+const fetchConvenio = async () => {
   const id = getId()
   if (Number.isNaN(id)) return
 
   // Fix asimetría Marco→Específico: siempre refetch desde servidor.
   // El cache de Pinia causaba que el Marco no mostrara el nuevo Específico vinculado.
   // Se mantiene lastMarcoId solo como referencia, pero no como bloqueo de fetch.
-  // forceLoad se conserva por compatibilidad; el early-return stale se elimina.
-
   isLoading.value = true
   try {
     const response = await ConvenioService.GetConvenioMarcoCompleto(id)
@@ -227,7 +273,7 @@ onMounted(async () => {
 watch(
   () => route.params.id,
   async () => {
-    await fetchConvenio(true)
+    await fetchConvenio()
   },
 )
 
@@ -242,11 +288,13 @@ const editConvenio = () => {
 
 const CargarEspecifico = () => {
   if (Convenio.value) {
-    router.push({
-      name: 'CreateConvenioEspecifico',
-      params: { id: Convenio.value.id },
-    })
+    showCreateSpecificModal.value = true
   }
+}
+
+const onConvenioEspecificoCreado = async () => {
+  showCreateSpecificModal.value = false
+  await fetchConvenio()
 }
 
 const DeleteConvenio = async () => {
@@ -303,7 +351,7 @@ const CargarDocumento = async ({ file, nombre }: { file: File; nombre: string })
     } else {
       errorMessage.value = 'Error al cargar el docuemnto'
     }
-  } catch (error) {
+  } catch {
     isLoading.value = false
     errorMessage.value = 'Error al cargar el docuemnto'
   }
@@ -347,3 +395,40 @@ const DescargarDocumento = async (id: number, nombre: string) => {
   }
 }
 </script>
+
+<style scoped>
+.modal-backdrop-custom {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  overflow-y: auto;
+  background: rgba(20, 30, 45, 0.52);
+  backdrop-filter: blur(3px);
+}
+
+.create-specific-modal {
+  width: 100%;
+  max-width: 920px;
+  max-height: calc(100vh - 2rem);
+  margin: auto;
+}
+
+.create-specific-modal .modal-content {
+  max-height: calc(100vh - 2rem);
+  background-color: var(--bs-body-bg, #fff);
+  display: flex;
+  flex-direction: column;
+}
+
+.create-specific-modal .modal-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+}
+</style>
