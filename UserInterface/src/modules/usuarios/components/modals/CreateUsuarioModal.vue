@@ -69,8 +69,18 @@
                 class="form-control shadow-sm border-2"
                 placeholder="Repita la contraseña"
                 autocomplete="new-password"
+                :class="{
+                  'is-valid': contrasenasCoinciden,
+                  'is-invalid': contrasenasNoCoinciden,
+                }"
                 required
               />
+              <div v-if="contrasenasCoinciden" class="valid-feedback">
+                Las contraseñas coinciden.
+              </div>
+              <div v-else-if="contrasenasNoCoinciden" class="invalid-feedback">
+                Las contraseñas no coinciden.
+              </div>
             </div>
 
             <div class="col-12">
@@ -121,7 +131,7 @@
 <script setup lang="ts">
 import UsuarioService from '@/modules/usuarios/services/UsuarioService'
 import type { InsertUsuarioDto } from '@/Types/Usuarios/InsertUsuarioDto'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { POSITION, useToast } from 'vue-toastification'
 
 defineProps<{
@@ -137,6 +147,12 @@ const toast = useToast()
 const isSubmitting = ref(false)
 const errorValidacion = ref<string | null>(null)
 const confirmarPassword = ref('')
+const contrasenasCoinciden = computed(
+  () => Boolean(confirmarPassword.value) && form.value.password === confirmarPassword.value,
+)
+const contrasenasNoCoinciden = computed(
+  () => Boolean(confirmarPassword.value) && form.value.password !== confirmarPassword.value,
+)
 
 const form = ref<InsertUsuarioDto>({
   username: '',
