@@ -13,6 +13,8 @@ const areaSeleccionada = ref<number | null>(null)
 const involucrados = ref<InvolucradosDto[]>([])
 const cantidadTotal = ref<number | null>(null)
 const busquedaRealizada = ref(false)
+let searchRequestId = 0
+const minimumLoadingDurationMs = 360
 
 const areas = [
   { id: 1, nombre: 'Ingeniería Química', icono: 'bi-flask' },
@@ -27,6 +29,8 @@ const areas = [
 
 const seleccionarArea = (id: number) => {
   if (areaSeleccionada.value === id) {
+    searchRequestId += 1
+    loading.value = false
     areaSeleccionada.value = null
     involucrados.value = []
     cantidadTotal.value = null
@@ -34,27 +38,51 @@ const seleccionarArea = (id: number) => {
     return
   }
   areaSeleccionada.value = id
-  handleSearch()
+  void handleSearch(id)
 }
 
-const handleSearch = async () => {
-  if (!areaSeleccionada.value) return
+const handleSearch = async (areaId: number) => {
+  const requestId = ++searchRequestId
+  const startedAt = performance.now()
 
   loading.value = true
-  busquedaRealizada.value = false
-  involucrados.value = []
-  cantidadTotal.value = null
 
-  const result = await InvolucradoService.GetInvolucradosByArea(areaSeleccionada.value)
+  try {
+    const result = await InvolucradoService.GetInvolucradosByArea(areaId)
+    if (requestId !== searchRequestId) return
 
-  loading.value = false
-  busquedaRealizada.value = true
+    await keepLoadingVisible(startedAt)
+    if (requestId !== searchRequestId) return
 
-  if (result.isSuccess) {
-    involucrados.value = result.value.involucrados
-    cantidadTotal.value = result.value.cantidad
-  } else {
-    toast.error(result.error?.message || 'Error al obtener los involucrados')
+    busquedaRealizada.value = true
+
+    if (result.isSuccess) {
+      involucrados.value = result.value.involucrados
+      cantidadTotal.value = result.value.cantidad
+    } else {
+      involucrados.value = []
+      cantidadTotal.value = null
+      toast.error(result.error?.message || 'Error al obtener los involucrados')
+    }
+  } catch {
+    if (requestId !== searchRequestId) return
+
+    await keepLoadingVisible(startedAt)
+    if (requestId !== searchRequestId) return
+
+    busquedaRealizada.value = true
+    involucrados.value = []
+    cantidadTotal.value = null
+    toast.error('Error al obtener los involucrados')
+  } finally {
+    if (requestId === searchRequestId) loading.value = false
+  }
+}
+
+const keepLoadingVisible = async (startedAt: number) => {
+  const remaining = minimumLoadingDurationMs - (performance.now() - startedAt)
+  if (remaining > 0) {
+    await new Promise<void>((resolve) => window.setTimeout(resolve, remaining))
   }
 }
 
@@ -93,109 +121,159 @@ const handleVerConvenios = (id: number) => {
             <i :class="`bi ${area.icono}`"></i>
             <span class="fw-medium small">{{ area.nombre }}</span>
             <span
-              v-if="areaSeleccionada === area.id && loading"
-              class="spinner-border spinner-border-sm ms-1"
-              role="status"
+              v-if="areaSeleccionada === area.id"
+              class="area-indicator-stage ms-1"
               aria-hidden="true"
-            ></span>
-            <i
-              v-else-if="areaSeleccionada === area.id"
-              class="bi bi-check-circle-fill ms-1"
-            ></i>
+            >
+              <Transition name="area-indicator" appear>
+                <span
+                  v-if="loading"
+                  key="loading"
+                  class="spinner-border spinner-border-sm area-indicator-item"
+                ></span>
+                <i v-else key="selected" class="bi bi-check-circle-fill area-indicator-item"></i>
+              </Transition>
+            </span>
           </button>
         </div>
       </div>
     </div>
 
     <!-- Resultado Cantidad -->
-    <div v-if="cantidadTotal !== null && !loading" class="d-flex justify-content-end mb-4">
-      <div class="d-flex align-items-center bg-primary-subtle px-4 py-3 rounded-pill border border-primary-subtle shadow-sm">
-        <div class="me-3 text-primary">
-          <i class="bi bi-person-lines-fill fs-3"></i>
-        </div>
-        <div>
-          <h6 class="mb-0 text-primary small text-uppercase fw-semibold">Total Involucrados</h6>
-          <h4 class="mb-0 fw-bold text-dark">{{ cantidadTotal }}</h4>
-        </div>
-      </div>
-    </div>
-
-    <!-- Loading -->
-    <div v-if="loading" class="d-flex justify-content-center my-5">
-      <div class="spinner-border text-primary" role="status">
-        <span class="visually-hidden">Cargando...</span>
-      </div>
-    </div>
-
-    <!-- Resultados Tabla -->
-    <div v-if="busquedaRealizada && !loading">
-      <div v-if="involucrados.length > 0" class="card border-0 shadow-sm rounded-4">
-        <div class="card-body p-0">
-          <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-              <thead class="bg-light">
-                <tr>
-                  <th class="py-3 ps-4">Nombre Completo</th>
-                  <th class="py-3">Email</th>
-                  <th class="py-3">Teléfono</th>
-                  <th class="py-3">Legajo</th>
-                  <th class="py-3">Rol</th>
-                  <th class="py-3 text-end pe-4">Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="involucrado in involucrados" :key="involucrado.id">
-                  <td class="ps-4">
-                    <div class="fw-bold text-dark">
-                      {{ involucrado.nombre }} {{ involucrado.apellido }}
-                    </div>
-                  </td>
-                  <td>
-                    <span v-if="involucrado.email" class="text-muted">
-                      {{ involucrado.email }}
-                    </span>
-                    <span v-else class="text-muted fst-italic">No especificado</span>
-                  </td>
-                  <td>
-                    <span v-if="involucrado.telefono">
-                      {{ involucrado.telefono }}
-                    </span>
-                    <span v-else class="text-muted fst-italic">-</span>
-                  </td>
-                  <td>
-                    <span v-if="involucrado.legajo" class="badge bg-light text-dark border">
-                      {{ involucrado.legajo }}
-                    </span>
-                    <span v-else class="text-muted fst-italic small">N/A</span>
-                  </td>
-                  <td>
-                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill">
-                      {{ involucrado.rolInvolucrado }}
-                    </span>
-                  </td>
-                  <td class="text-end pe-4">
-                    <button
-                      class="btn btn-sm btn-outline-primary rounded-pill px-3"
-                      @click="handleVerConvenios(involucrado.id)"
-                      title="Ver convenios"
-                    >
-                      <i class="bi bi-eye me-1"></i>
-                      Ver convenios
-                    </button>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
+    <Transition name="count-panel">
+      <div
+        v-if="cantidadTotal !== null || (loading && busquedaRealizada)"
+        class="d-flex justify-content-end mb-4"
+      >
+        <div
+          class="d-flex align-items-center bg-primary-subtle px-4 py-3 rounded-pill border border-primary-subtle shadow-sm"
+        >
+          <div class="me-3 text-primary">
+            <i class="bi bi-person-lines-fill fs-3"></i>
+          </div>
+          <div>
+            <h6 class="mb-0 text-primary small text-uppercase fw-semibold">Total Involucrados</h6>
+            <div class="count-value-stage">
+              <Transition name="count-value">
+                <span
+                  v-if="loading"
+                  key="loading"
+                  class="spinner-border spinner-border-sm text-primary"
+                  aria-hidden="true"
+                ></span>
+                <h4 v-else key="count" class="mb-0 fw-bold text-dark">{{ cantidadTotal }}</h4>
+              </Transition>
+            </div>
           </div>
         </div>
       </div>
+    </Transition>
 
-      <div v-else class="text-center py-5 text-muted">
-        <i class="bi bi-inbox fs-1 d-block mb-3 opacity-50"></i>
-        <h5>No se encontraron resultados</h5>
-        <p>No hay involucrados registrados para el área seleccionada.</p>
+    <!-- Resultados Tabla -->
+    <Transition name="results-panel">
+      <div v-if="busquedaRealizada || loading" class="results-panel" :aria-busy="loading">
+        <div
+          v-if="loading || involucrados.length > 0"
+          class="card border-0 shadow-sm rounded-4 position-relative overflow-hidden"
+        >
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table
+                class="table table-hover align-middle mb-0 results-table"
+                :class="{ 'results-table-refreshing': loading && involucrados.length > 0 }"
+              >
+                <thead class="bg-light">
+                  <tr>
+                    <th class="py-3 ps-4">Nombre Completo</th>
+                    <th class="py-3">Email</th>
+                    <th class="py-3">Teléfono</th>
+                    <th class="py-3">Legajo</th>
+                    <th class="py-3">Rol</th>
+                    <th class="py-3 text-end pe-4">Acciones</th>
+                  </tr>
+                </thead>
+                <tbody v-if="involucrados.length === 0">
+                  <tr>
+                    <td colspan="6" class="py-5">
+                      <div
+                        class="d-flex align-items-center justify-content-center gap-2 text-muted"
+                        role="status"
+                      >
+                        <span
+                          class="spinner-border spinner-border-sm text-primary"
+                          aria-hidden="true"
+                        ></span>
+                        <span>Cargando involucrados…</span>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+                <TransitionGroup v-else name="involucrado-row" tag="tbody" appear>
+                  <tr v-for="involucrado in involucrados" :key="involucrado.id">
+                    <td class="ps-4">
+                      <div class="fw-bold text-dark">
+                        {{ involucrado.nombre }} {{ involucrado.apellido }}
+                      </div>
+                    </td>
+                    <td>
+                      <span v-if="involucrado.email" class="text-muted">
+                        {{ involucrado.email }}
+                      </span>
+                      <span v-else class="text-muted fst-italic">No especificado</span>
+                    </td>
+                    <td>
+                      <span v-if="involucrado.telefono">
+                        {{ involucrado.telefono }}
+                      </span>
+                      <span v-else class="text-muted fst-italic">-</span>
+                    </td>
+                    <td>
+                      <span v-if="involucrado.legajo" class="badge bg-light text-dark border">
+                        {{ involucrado.legajo }}
+                      </span>
+                      <span v-else class="text-muted fst-italic small">N/A</span>
+                    </td>
+                    <td>
+                      <span
+                        class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill"
+                      >
+                        {{ involucrado.rolInvolucrado }}
+                      </span>
+                    </td>
+                    <td class="text-end pe-4">
+                      <button
+                        class="btn btn-sm btn-outline-primary rounded-pill px-3"
+                        @click="handleVerConvenios(involucrado.id)"
+                        title="Ver convenios"
+                      >
+                        <i class="bi bi-eye me-1"></i>
+                        Ver convenios
+                      </button>
+                    </td>
+                  </tr>
+                </TransitionGroup>
+              </table>
+            </div>
+          </div>
+          <Transition name="results-refresh">
+            <div
+              v-if="loading && involucrados.length > 0"
+              class="results-refresh-overlay"
+              role="status"
+            >
+              <span class="spinner-border text-primary" aria-hidden="true"></span>
+              <span>Actualizando involucrados…</span>
+            </div>
+          </Transition>
+        </div>
+
+        <div v-else-if="!loading" class="text-center py-5 text-muted">
+          <i class="bi bi-inbox fs-1 d-block mb-3 opacity-50"></i>
+          <h5>No se encontraron resultados</h5>
+          <p>No hay involucrados registrados para el área seleccionada.</p>
+        </div>
       </div>
-    </div>
+    </Transition>
   </div>
 </template>
 
@@ -204,7 +282,7 @@ const handleVerConvenios = (id: number) => {
   color: #6c757d;
   background: #f8f9fa;
   border: 2px solid #e9ecef;
-  transition: all 0.2s ease;
+  transition: all 0.28s ease;
 }
 
 .area-pill:hover {
@@ -219,5 +297,133 @@ const handleVerConvenios = (id: number) => {
   background: var(--bs-primary);
   border-color: var(--bs-primary);
   box-shadow: 0 2px 8px rgba(13, 110, 253, 0.3);
+}
+
+.area-indicator-stage {
+  display: inline-grid;
+  width: 1rem;
+  height: 1rem;
+  flex: 0 0 1rem;
+  place-items: center;
+}
+
+.area-indicator-stage > * {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+
+.count-value-stage {
+  display: grid;
+  min-height: 1.5rem;
+  grid-template-columns: max-content;
+  align-items: center;
+}
+
+.count-value-stage > * {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+
+.results-table {
+  transition: opacity 320ms ease-in-out;
+}
+
+.results-table-refreshing {
+  opacity: 0.42;
+}
+
+.results-refresh-overlay {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  color: var(--bs-primary);
+  background: rgb(255 255 255 / 78%);
+  backdrop-filter: blur(2px);
+}
+
+.results-panel-enter-active,
+.results-panel-leave-active {
+  transition:
+    opacity 280ms ease,
+    transform 280ms ease;
+}
+
+.results-panel-enter-from,
+.results-panel-leave-to {
+  opacity: 0;
+  transform: translateY(0.5rem);
+}
+
+.results-refresh-enter-active,
+.results-refresh-leave-active {
+  transition: opacity 280ms ease;
+}
+
+.results-refresh-enter-from,
+.results-refresh-leave-to {
+  opacity: 0;
+}
+
+.area-indicator-enter-active,
+.area-indicator-leave-active {
+  transition:
+    opacity 280ms ease,
+    transform 280ms ease;
+}
+
+.area-indicator-enter-from,
+.area-indicator-leave-to {
+  opacity: 0;
+  transform: scale(0.8);
+}
+
+.count-panel-enter-active,
+.count-panel-leave-active,
+.count-value-enter-active,
+.count-value-leave-active {
+  transition: opacity 280ms ease;
+}
+
+.count-panel-enter-from,
+.count-panel-leave-to,
+.count-value-enter-from,
+.count-value-leave-to {
+  opacity: 0;
+}
+
+.involucrado-row-enter-active,
+.involucrado-row-appear-active {
+  transition:
+    opacity 420ms ease-in-out,
+    transform 420ms ease-in-out;
+}
+
+.involucrado-row-enter-from,
+.involucrado-row-appear-from {
+  opacity: 0;
+  transform: translateY(0.35rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .results-table,
+  .results-panel-enter-active,
+  .results-panel-leave-active,
+  .results-refresh-enter-active,
+  .results-refresh-leave-active,
+  .area-indicator-enter-active,
+  .area-indicator-leave-active,
+  .count-panel-enter-active,
+  .count-panel-leave-active,
+  .count-value-enter-active,
+  .count-value-leave-active,
+  .involucrado-row-enter-active,
+  .involucrado-row-appear-active {
+    transition: none;
+  }
 }
 </style>
