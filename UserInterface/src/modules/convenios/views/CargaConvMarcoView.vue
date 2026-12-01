@@ -60,7 +60,13 @@
               v-model="ConvenioMarcoRequest.insertConvenioDto.fechaFirmaConvenio"
               type="date"
               class="form-control"
+              :max="ConvenioMarcoRequest.insertConvenioDto.fechaFin || undefined"
+              :class="{ 'is-invalid': dateErrors.fechaFirma }"
+              aria-describedby="fecha-firma-error"
             />
+            <div v-if="dateErrors.fechaFirma" id="fecha-firma-error" class="invalid-feedback">
+              {{ dateErrors.fechaFirma }}
+            </div>
           </div>
 
           <div class="col-md-6">
@@ -69,7 +75,13 @@
               v-model="ConvenioMarcoRequest.insertConvenioDto.fechaFin"
               type="date"
               class="form-control"
+              :min="ConvenioMarcoRequest.insertConvenioDto.fechaFirmaConvenio || undefined"
+              :class="{ 'is-invalid': dateErrors.fechaFin }"
+              aria-describedby="fecha-fin-error"
             />
+            <div v-if="dateErrors.fechaFin" id="fecha-fin-error" class="invalid-feedback">
+              {{ dateErrors.fechaFin }}
+            </div>
           </div>
         </div>
 
@@ -212,10 +224,17 @@ import { useCreateConvMarcoComposable } from '@/modules/convenios/composables/Cr
 import { computed, toRefs } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppToast } from '@/Services/toastService'
+import { getMarcoDateErrors } from '@/modules/convenios/composables/dateValidation'
 
 const router = useRouter()
 const toast = useAppToast()
 const convMarcoState = useCreateConvMarcoComposable()
+const dateErrors = computed(() =>
+  getMarcoDateErrors(
+    convMarcoState.ConvenioMarcoRequest.value.insertConvenioDto.fechaFirmaConvenio,
+    convMarcoState.ConvenioMarcoRequest.value.insertConvenioDto.fechaFin,
+  ),
+)
 
 const {
   IsLoading,
@@ -238,6 +257,11 @@ const empresaOptions = computed(() => {
 const { submitForm: submitFormLogic, resetForm } = convMarcoState
 
 const submitForm = async () => {
+  if (Object.values(dateErrors.value).some(Boolean)) {
+    toast.error('Revise las fechas del convenio marco antes de guardar')
+    return
+  }
+
   console.log('Objeto a enviar al backend:', JSON.stringify(ConvenioMarcoRequest.value, null, 2))
   const result = await submitFormLogic()
 

@@ -99,7 +99,13 @@
                     v-model="ConvenioEspecificoRequest.insertConvenioDto.fechaFirmaConvenio"
                     type="date"
                     class="form-control"
+                    :max="ConvenioEspecificoRequest.insertConvenioDto.fechaFinConvenio || undefined"
+                    :class="{ 'is-invalid': dateErrors.fechaFirma }"
+                    aria-describedby="fecha-firma-error"
                   />
+                  <div v-if="dateErrors.fechaFirma" id="fecha-firma-error" class="invalid-feedback">
+                    {{ dateErrors.fechaFirma }}
+                  </div>
                 </div>
 
                 <div class="col-md-6">
@@ -108,7 +114,18 @@
                     v-model="ConvenioEspecificoRequest.insertConvenioDto.fechaInicioActividades"
                     type="date"
                     class="form-control"
+                    :min="ConvenioEspecificoRequest.insertConvenioDto.fechaFirmaConvenio || undefined"
+                    :max="ConvenioEspecificoRequest.insertConvenioDto.fechaFinConvenio || undefined"
+                    :class="{ 'is-invalid': dateErrors.fechaInicioActividades }"
+                    aria-describedby="fecha-inicio-error"
                   />
+                  <div
+                    v-if="dateErrors.fechaInicioActividades"
+                    id="fecha-inicio-error"
+                    class="invalid-feedback"
+                  >
+                    {{ dateErrors.fechaInicioActividades }}
+                  </div>
                 </div>
 
                 <div class="col-md-6">
@@ -117,7 +134,13 @@
                     v-model="ConvenioEspecificoRequest.insertConvenioDto.fechaFinConvenio"
                     type="date"
                     class="form-control"
+                    :min="fechaFinMinima || undefined"
+                    :class="{ 'is-invalid': dateErrors.fechaFin }"
+                    aria-describedby="fecha-fin-error"
                   />
+                  <div v-if="dateErrors.fechaFin" id="fecha-fin-error" class="invalid-feedback">
+                    {{ dateErrors.fechaFin }}
+                  </div>
                 </div>
 
                 <div class="col-md-6">
@@ -418,6 +441,7 @@ import { useRouter } from 'vue-router'
 import { useAppToast } from '@/Services/toastService'
 import { useConvenioStore } from '@/modules/convenios/stores/convenioStore'
 import type { ConvenioCreated } from '@/Types/ViewModels/ViewModels'
+import { getEspecificoDateErrors } from '@/modules/convenios/composables/dateValidation'
 
 const props = withDefaults(
   defineProps<{
@@ -479,6 +503,22 @@ const {
 
 const toast = useAppToast()
 
+const fechaFirma = computed(
+  () => ConvenioEspecificoRequest.value.insertConvenioDto.fechaFirmaConvenio || '',
+)
+const fechaInicioActividades = computed(
+  () => ConvenioEspecificoRequest.value.insertConvenioDto.fechaInicioActividades || '',
+)
+const fechaFin = computed(
+  () => ConvenioEspecificoRequest.value.insertConvenioDto.fechaFinConvenio || '',
+)
+const fechaFinMinima = computed(() =>
+  fechaFirma.value > fechaInicioActividades.value ? fechaFirma.value : fechaInicioActividades.value,
+)
+const dateErrors = computed(() =>
+  getEspecificoDateErrors(fechaFirma.value, fechaInicioActividades.value, fechaFin.value),
+)
+
 const selectedCareerNames = computed(() => {
   const selectedIds = ConvenioEspecificoRequest.value.idCarreras ?? []
 
@@ -520,6 +560,12 @@ const eliminarInvolucrado = (index: number) => {
 }
 
 const guardarConvenio = async () => {
+  if (Object.values(dateErrors.value).some(Boolean)) {
+    currentStep.value = 0
+    toast.error('Revise las fechas del convenio específico antes de guardar')
+    return
+  }
+
   const result = await submitFormLogic()
 
   if (result) {

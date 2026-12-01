@@ -34,21 +34,54 @@
         <div class="row g-3 mt-2">
           <div class="col-md-6">
             <label class="form-label">Fecha de Firma</label>
-            <input v-model="UpdateConvEspRequest.updateConvenioDto.fechaFirmaConvenio" type="date"
-              class="form-control" />
+            <input
+              v-model="UpdateConvEspRequest.updateConvenioDto.fechaFirmaConvenio"
+              type="date"
+              class="form-control"
+              :max="UpdateConvEspRequest.updateConvenioDto.fechaFinConvenio || undefined"
+              :class="{ 'is-invalid': dateErrors.fechaFirma }"
+              aria-describedby="fecha-firma-error"
+            />
+            <div v-if="dateErrors.fechaFirma" id="fecha-firma-error" class="invalid-feedback">
+              {{ dateErrors.fechaFirma }}
+            </div>
           </div>
 
           <div class="col-md-6">
             <label class="form-label">Fecha de Inicio de Actividades</label>
-            <input v-model="UpdateConvEspRequest.updateConvenioDto.fechaInicioActividades" type="date"
-              class="form-control" />
+            <input
+              v-model="UpdateConvEspRequest.updateConvenioDto.fechaInicioActividades"
+              type="date"
+              class="form-control"
+              :min="UpdateConvEspRequest.updateConvenioDto.fechaFirmaConvenio || undefined"
+              :max="UpdateConvEspRequest.updateConvenioDto.fechaFinConvenio || undefined"
+              :class="{ 'is-invalid': dateErrors.fechaInicioActividades }"
+              aria-describedby="fecha-inicio-error"
+            />
+            <div
+              v-if="dateErrors.fechaInicioActividades"
+              id="fecha-inicio-error"
+              class="invalid-feedback"
+            >
+              {{ dateErrors.fechaInicioActividades }}
+            </div>
           </div>
         </div>
 
         <div class="row g-3 mt-2">
           <div class="col-md-6">
             <label class="form-label">Fecha de Fin</label>
-            <input v-model="UpdateConvEspRequest.updateConvenioDto.fechaFinConvenio" type="date" class="form-control" />
+            <input
+              v-model="UpdateConvEspRequest.updateConvenioDto.fechaFinConvenio"
+              type="date"
+              class="form-control"
+              :min="fechaFinMinima || undefined"
+              :class="{ 'is-invalid': dateErrors.fechaFin }"
+              aria-describedby="fecha-fin-error"
+            />
+            <div v-if="dateErrors.fechaFin" id="fecha-fin-error" class="invalid-feedback">
+              {{ dateErrors.fechaFin }}
+            </div>
           </div>
 
           <div class="col-md-6">
@@ -281,6 +314,7 @@ import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAppToast } from '@/Services/toastService'
 import { POSITION } from 'vue-toastification'
+import { getEspecificoDateErrors } from '@/modules/convenios/composables/dateValidation'
 
 const router = useRouter()
 const route = useRoute()
@@ -300,6 +334,22 @@ const {
   submitForm: submitFormLogic,
   GetInfoConvenioEspecifico,
 } = UseUpdateConvEspComposable()
+
+const fechaFirma = computed(
+  () => UpdateConvEspRequest.value.updateConvenioDto.fechaFirmaConvenio || '',
+)
+const fechaInicioActividades = computed(
+  () => UpdateConvEspRequest.value.updateConvenioDto.fechaInicioActividades || '',
+)
+const fechaFin = computed(
+  () => UpdateConvEspRequest.value.updateConvenioDto.fechaFinConvenio || '',
+)
+const fechaFinMinima = computed(() =>
+  fechaFirma.value > fechaInicioActividades.value ? fechaFirma.value : fechaInicioActividades.value,
+)
+const dateErrors = computed(() =>
+  getEspecificoDateErrors(fechaFirma.value, fechaInicioActividades.value, fechaFin.value),
+)
 
 const empresaOptions = computed(() => {
   return empresas.value.map((e) => ({
@@ -442,6 +492,11 @@ const ejecutarDesvinculacionMarco = () => {
 }
 
 const submitForm = async () => {
+  if (Object.values(dateErrors.value).some(Boolean)) {
+    toast.error('Revise las fechas del convenio específico antes de guardar')
+    return
+  }
+
   const result = await submitFormLogic()
   if (result) {
     toast.success('Convenio editado con éxito')

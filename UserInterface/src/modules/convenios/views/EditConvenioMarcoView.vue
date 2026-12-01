@@ -49,7 +49,13 @@
               v-model="ConvenioMarcoRequest.updateConvenioMarcoDto.fechaFirmaConvenio"
               type="date"
               class="form-control"
+              :max="ConvenioMarcoRequest.updateConvenioMarcoDto.fechaFin || undefined"
+              :class="{ 'is-invalid': dateErrors.fechaFirma }"
+              aria-describedby="fecha-firma-error"
             />
+            <div v-if="dateErrors.fechaFirma" id="fecha-firma-error" class="invalid-feedback">
+              {{ dateErrors.fechaFirma }}
+            </div>
           </div>
 
           <div class="col-md-6">
@@ -58,7 +64,13 @@
               v-model="ConvenioMarcoRequest.updateConvenioMarcoDto.fechaFin"
               type="date"
               class="form-control"
+              :min="ConvenioMarcoRequest.updateConvenioMarcoDto.fechaFirmaConvenio || undefined"
+              :class="{ 'is-invalid': dateErrors.fechaFin }"
+              aria-describedby="fecha-fin-error"
             />
+            <div v-if="dateErrors.fechaFin" id="fecha-fin-error" class="invalid-feedback">
+              {{ dateErrors.fechaFin }}
+            </div>
           </div>
         </div>
 
@@ -257,6 +269,7 @@ import { useUpdateConvMarcoComposable } from '@/modules/convenios/composables/Up
 import { useAppToast } from '@/Services/toastService'
 import { POSITION } from 'vue-toastification'
 import { computed, ref } from 'vue'
+import { getMarcoDateErrors } from '@/modules/convenios/composables/dateValidation'
 
 const toast = useAppToast()
 const {
@@ -274,6 +287,13 @@ const {
   IrAConvenioEspecifico,
   getInfoConvenio,
 } = useUpdateConvMarcoComposable()
+
+const dateErrors = computed(() =>
+  getMarcoDateErrors(
+    ConvenioMarcoRequest.value.updateConvenioMarcoDto.fechaFirmaConvenio,
+    ConvenioMarcoRequest.value.updateConvenioMarcoDto.fechaFin,
+  ),
+)
 
 const empresaOptions = computed(() => {
   return empresas.value.map((e) => ({
@@ -336,6 +356,11 @@ const cancelarDesvinculacion = () => {
 }
 
 const submitForm = async () => {
+  if (Object.values(dateErrors.value).some(Boolean)) {
+    toast.error('Revise las fechas del convenio marco antes de guardar')
+    return
+  }
+
   const result = await submitFormLogic()
   if (result) {
     toast.success('Convenio editado con éxito')
