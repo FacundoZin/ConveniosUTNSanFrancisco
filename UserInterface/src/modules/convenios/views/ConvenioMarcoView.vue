@@ -208,6 +208,7 @@
           <div class="modal-body">
             <CargaConvEspecificoView
               embedded
+              :empresa-id-inicial="Convenio.empresa?.id ?? null"
               @created="onConvenioEspecificoCreado"
               @close="showCreateSpecificModal = false"
             />

@@ -30,7 +30,9 @@ interface CreateConvenioEspecificoComposable {
   resetForm: () => void
 }
 
-export function useCreateConvEspComposable(): CreateConvenioEspecificoComposable {
+export function useCreateConvEspComposable(
+  empresaIdInicial?: number | null,
+): CreateConvenioEspecificoComposable {
   const route = useRoute()
   const IsLoading = ref(false)
   const ConvenioEspecificoRequest = ref<CargarConvenioEspecificoRequestDto>(
@@ -122,11 +124,12 @@ export function useCreateConvEspComposable(): CreateConvenioEspecificoComposable
 
   const resetForm = () => {
     ConvenioEspecificoRequest.value = createRequestConvEspecifico()
+    initMarcoFromRoute()
     cargarNuevaEmpresa.value = false
     
     // Resetear formularios locales
     empresaForm.value = {
-      id: null,
+      id: empresaIdInicial ?? null,
       nombre: null,
       razonSocial: null,
       cuit: null,
@@ -141,6 +144,9 @@ export function useCreateConvEspComposable(): CreateConvenioEspecificoComposable
     IsLoading.value = true
     initMarcoFromRoute()
     await getEmpresas()
+    if (empresaIdInicial != null) {
+      empresaForm.value.id = empresaIdInicial
+    }
     IsLoading.value = false
   })
 

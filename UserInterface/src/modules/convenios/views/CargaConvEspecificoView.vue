@@ -449,9 +449,11 @@ import { getEspecificoDateErrors } from '@/modules/convenios/composables/dateVal
 const props = withDefaults(
   defineProps<{
     embedded?: boolean
+    empresaIdInicial?: number | null
   }>(),
   {
     embedded: false,
+    empresaIdInicial: null,
   },
 )
 
@@ -502,7 +504,7 @@ const {
   involucradosForm,
   submitForm: submitFormLogic,
   resetForm,
-} = useCreateConvEspComposable()
+} = useCreateConvEspComposable(props.empresaIdInicial)
 
 const toast = useAppToast()
 const empresaError = ref(false)
