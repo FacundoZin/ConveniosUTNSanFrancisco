@@ -3,6 +3,7 @@ using APIconvenios.Common;
 using APIconvenios.DTOs.ConvenioEspecifico;
 using APIconvenios.DTOs.ConvenioMarco;
 using APIconvenios.DTOs.Convenios;
+using APIconvenios.DTOs.Empresa;
 using APIconvenios.Interfaces.Servicios;
 using APIconvenios.UnitOfWork;
 
@@ -17,8 +18,52 @@ namespace APIconvenios.Services
             _UnitOfWork = unitOfWork;
         }
 
+        private async Task<Result<object?>> ValidateEmpresaInputAsync(
+            InsertEmpresaDto? empresa,
+            bool requerida)
+        {
+            if (empresa == null)
+            {
+                return requerida
+                    ? Result<object?>.Error("Debe asociar una empresa al convenio.", 400)
+                    : Result<object?>.Exito(null);
+            }
+
+            if (empresa.Id.HasValue)
+            {
+                var empresaExistente = await _UnitOfWork._EmpresaRepository.GetById(empresa.Id.Value);
+                if (empresaExistente == null)
+                    return Result<object?>.Error("La empresa seleccionada no existe.", 400);
+
+                return Result<object?>.Exito(null);
+            }
+
+            if (string.IsNullOrWhiteSpace(empresa.Nombre))
+                return Result<object?>.Error("Debe seleccionar una empresa o ingresar el nombre de una nueva.", 400);
+
+            return Result<object?>.Exito(null);
+        }
+
         public async Task<Result<object?>> ValidateCargaConvenioEspecifico(CargarConvenioEspecificoRequestDto _Dto)
         {
+            var empresaValidation = await ValidateEmpresaInputAsync(_Dto.InsertEmpresaDto, requerida: false);
+            if (!empresaValidation.Exit)
+                return empresaValidation;
+
+            if (_Dto.InsertEmpresaDto == null)
+            {
+                if (!_Dto.idConvenioMarco.HasValue)
+                    return Result<object?>.Error("Debe asociar una empresa al convenio específico.", 400);
+
+                var convenioMarco = await _UnitOfWork._ConvenioMarcoRepository.GetByid(_Dto.idConvenioMarco.Value);
+                if (convenioMarco == null || (convenioMarco.EmpresaId == null && convenioMarco.Empresa == null))
+                    return Result<object?>.Error("Debe asociar una empresa al convenio específico.", 400);
+
+                if (convenioMarco.EmpresaId.HasValue &&
+                    await _UnitOfWork._EmpresaRepository.GetById(convenioMarco.EmpresaId.Value) == null)
+                    return Result<object?>.Error("Debe asociar una empresa al convenio específico.", 400);
+            }
+
             var task1 = _UnitOfWork._ConvEspReadRepository.TitleConvenioExist(_Dto.InsertConvenioDto.Titulo);
 
             Task<Result<object?>>? task2 = null;
@@ -99,6 +144,10 @@ namespace APIconvenios.Services
 
         public async Task<Result<object?>> ValidateCargaConvenioMarco(CargarConvenioMarcoRequestDto _Dto)
         {
+            var empresaValidation = await ValidateEmpresaInputAsync(_Dto.InsertEmpresaDto, requerida: true);
+            if (!empresaValidation.Exit)
+                return empresaValidation;
+
             var task1 = _UnitOfWork._ConvenioMarcoReadRepository.TitleConvenioExist(_Dto.InsertConvenioDto.Titulo);
 
             Task<Result<object?>>? task2 = null;
@@ -151,6 +200,10 @@ namespace APIconvenios.Services
 
         public async Task<Result<object?>> ValidateUpdateConvenioEspecifico(UpdateConvenioEspecificoRequestDto _Dto)
         {
+            var empresaValidation = await ValidateEmpresaInputAsync(_Dto.InsertEmpresaDto, requerida: false);
+            if (!empresaValidation.Exit)
+                return empresaValidation;
+
             var task1 = _UnitOfWork._ConvEspReadRepository.
                 TitleConvenioExistForUpdate(_Dto.UpdateConvenioDto.Titulo, _Dto.UpdateConvenioDto.Id);
 
@@ -204,6 +257,10 @@ namespace APIconvenios.Services
 
         public async Task<Result<object?>> ValidateUpdateConvenioMarco(UpdateConvenioMarcoRequetsDto _Dto)
         {
+            var empresaValidation = await ValidateEmpresaInputAsync(_Dto.InsertEmpresaDto, requerida: false);
+            if (!empresaValidation.Exit)
+                return empresaValidation;
+
             var task1 = _UnitOfWork._ConvenioMarcoReadRepository.
                 TitleConvenioExistForUpdate(_Dto.UpdateConvenioMarcoDto.Titulo, _Dto.UpdateConvenioMarcoDto.Id);
 

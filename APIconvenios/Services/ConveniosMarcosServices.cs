@@ -58,6 +58,9 @@ namespace APIconvenios.Services
             foreach (var cmd in commands)
                 await cmd.ExecuteAsync(Convenio, _UnitOfWork);
 
+            if (Convenio.EmpresaId == null && Convenio.Empresa == null)
+                return Result<bool>.Error("Debe asociar una empresa al convenio marco.", 400);
+
             _UnitOfWork._ConvenioMarcoRepository.ModificarConvenioMarco(Convenio);
             int rowsAffected = await _UnitOfWork.Save();
 
@@ -72,6 +75,9 @@ namespace APIconvenios.Services
             var convenio = await _UnitOfWork._ConvenioMarcoRepository.GetByid(id);
             if (convenio == null)
                 return Result<bool>.Error("No se encontró el convenio marco.", 404);
+
+            if (convenio.EmpresaId == null && convenio.Empresa == null)
+                return Result<bool>.Error("No se puede reactivar un convenio marco sin empresa asociada.", 409);
 
             if (convenio.Estado != EstadoConvenio.Finalizado)
                 return Result<bool>.Error("Solo se pueden reactivar convenios finalizados.", 409);
@@ -171,6 +177,9 @@ namespace APIconvenios.Services
             foreach (var cmd in commands)
                 await cmd.ExecuteAsync(convenio, _UnitOfWork);
 
+            if (convenio.EmpresaId == null && convenio.Empresa == null)
+                return Result<ConvenioCreated>.Error("Debe asociar una empresa al convenio marco.", 400);
+
             _UnitOfWork._ConvenioMarcoRepository.CreateConvenio(convenio);
             int rowsAffected = await _UnitOfWork.Save();
 
@@ -225,16 +234,9 @@ namespace APIconvenios.Services
                 return Result<bool>.Error("no se pudo encontrar el convenio marco que intenta modificar", 404);
             }
 
-            var cmd = new UnlinkEmpresaFromMarcoCmd();
-
-            await cmd.ExecuteAsync(convenioMarco, _UnitOfWork);
-
-            int rowsAffected = await _UnitOfWork.Save();
-
-            if (rowsAffected == 0)
-                return Result<bool>.Error("No se pudo desvincular.", 500);
-
-            return Result<bool>.Exito(true);
+            return Result<bool>.Error(
+                "No se puede dejar un convenio marco sin empresa. Para cambiarla, seleccione otra durante la actualización.",
+                409);
         }
 
         public async Task<Result<List<viewArchivoDto>>> ObtenerArchivosDeConvenioMarco(int idConvenio)

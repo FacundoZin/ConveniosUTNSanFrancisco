@@ -149,7 +149,12 @@
       <div class="p-4 bg-light border rounded mb-4">
         <h4 class="text-primary mb-3">Convenio Marco Asociado</h4>
 
-        <div v-if="InfoConvenioEspecificoCompleta?.convenioMarco">
+        <div
+          v-if="
+            InfoConvenioEspecificoCompleta?.convenioMarco &&
+            !UpdateConvEspRequest.desvincularConvenioMarco
+          "
+        >
           <ConvMarcoCard :convenio="InfoConvenioEspecificoCompleta.convenioMarco"
             @desvincular-marco="mostrarModalDesvinculacion('marco', null, '')" />
         </div>
@@ -164,6 +169,10 @@
       <!-- SECCIÓN: Empresa Asociada -->
       <div class="p-4 bg-light border rounded mb-4">
         <h4 class="text-primary mb-3">Vincular Empresa</h4>
+        <p class="form-text">
+          El convenio debe conservar una empresa asociada. Si cambia la actual, seleccione una
+          empresa de reemplazo antes de guardar.
+        </p>
 
         <div v-if="InfoConvenioEspecificoCompleta && InfoConvenioEspecificoCompleta.empresa">
           <EmpresaCard :empresa="InfoConvenioEspecificoCompleta.empresa" :allow-edit="true"
@@ -182,7 +191,7 @@
 
           <!-- Empresa existente -->
           <div v-if="!cargarNuevaEmpresa" class="col-md-6">
-            <label class="form-label">Seleccionar Empresa</label>
+            <label class="form-label">Seleccionar Empresa <span class="text-danger">*</span></label>
             <SearchableSelect
               v-model="empresaForm.id"
               :options="empresaOptions"
@@ -226,6 +235,9 @@
               </div>
             </div>
           </div>
+        </div>
+        <div v-if="empresaError" class="text-danger mt-2" role="alert">
+          El convenio debe conservar una empresa asociada. Seleccione una empresa o mantenga el marco vinculado.
         </div>
       </div>
 
@@ -313,12 +325,12 @@ import type { InsertInvolucradosDto } from '@/Types/Involucrados/InsertInvolucra
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAppToast } from '@/Services/toastService'
-import { POSITION } from 'vue-toastification'
 import { getEspecificoDateErrors } from '@/modules/convenios/composables/dateValidation'
 
 const router = useRouter()
 const route = useRoute()
 const toast = useAppToast()
+const empresaError = ref(false)
 
 const {
   IsLoading,
@@ -485,13 +497,29 @@ const ejecutarDesvinculacionEmpresa = () => {
 
 const ejecutarDesvinculacionMarco = () => {
   if (InfoConvenioEspecificoCompleta.value && InfoConvenioEspecificoCompleta.value.convenioMarco) {
-    InfoConvenioEspecificoCompleta.value.convenioMarco = null as any
     UpdateConvEspRequest.value.desvincularConvenioMarco = true
     UpdateConvEspRequest.value.idMarcoVinculado = null
   }
 }
 
 const submitForm = async () => {
+  const empresaNuevaSeleccionada =
+    (cargarNuevaEmpresa.value && Boolean(empresaForm.value.nombre?.trim())) ||
+    (!cargarNuevaEmpresa.value && Number(empresaForm.value.id) > 0)
+  const marcoAportaEmpresa =
+    !UpdateConvEspRequest.value.desvincularConvenioMarco &&
+    Number(UpdateConvEspRequest.value.idMarcoVinculado) > 0
+  const conservaEmpresaActual =
+    !UpdateConvEspRequest.value.desvincularEmpresa &&
+    Boolean(InfoConvenioEspecificoCompleta.value?.empresa)
+
+  if (!conservaEmpresaActual && !empresaNuevaSeleccionada && !marcoAportaEmpresa) {
+    empresaError.value = true
+    toast.error('El convenio específico debe tener una empresa asociada')
+    return
+  }
+  empresaError.value = false
+
   if (Object.values(dateErrors.value).some(Boolean)) {
     toast.error('Revise las fechas del convenio específico antes de guardar')
     return

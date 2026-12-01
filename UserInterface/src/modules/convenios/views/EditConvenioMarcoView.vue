@@ -148,6 +148,10 @@
       <!-- SECCIÓN: Empresa Asociada -->
       <div class="p-4 bg-light border rounded mb-4">
         <h4 class="text-primary mb-3">Vincular Empresa</h4>
+        <p class="form-text">
+          El convenio debe conservar una empresa asociada. Si cambia la actual, seleccione una
+          empresa de reemplazo antes de guardar.
+        </p>
 
         <div v-if="infoConvenioMarcoCompleta && infoConvenioMarcoCompleta.empresa">
           <EmpresaCard
@@ -175,7 +179,7 @@
 
           <!-- Empresa existente -->
           <div v-if="!cargarNuevaEmpresa" class="col-md-6">
-            <label class="form-label">Seleccionar Empresa</label>
+            <label class="form-label">Seleccionar Empresa <span class="text-danger">*</span></label>
             <SearchableSelect
               v-model="selectedEmpresaId"
               :options="empresaOptions"
@@ -219,6 +223,9 @@
               </div>
             </div>
           </div>
+        </div>
+        <div v-if="empresaError" class="text-danger mt-2" role="alert">
+          El convenio debe conservar una empresa asociada. Seleccione una empresa para reemplazarla.
         </div>
       </div>
 
@@ -267,11 +274,11 @@ import EmpresaCard from '@/modules/empresas/components/EmpresaCard.vue'
 import SearchableSelect from '@/modules/shared/components/SearchableSelect.vue'
 import { useUpdateConvMarcoComposable } from '@/modules/convenios/composables/UpdateConvMarcoComposable'
 import { useAppToast } from '@/Services/toastService'
-import { POSITION } from 'vue-toastification'
 import { computed, ref } from 'vue'
 import { getMarcoDateErrors } from '@/modules/convenios/composables/dateValidation'
 
 const toast = useAppToast()
+const empresaError = ref(false)
 const {
   infoConvenioMarcoCompleta,
   ConvenioMarcoRequest,
@@ -356,6 +363,19 @@ const cancelarDesvinculacion = () => {
 }
 
 const submitForm = async () => {
+  const empresa = ConvenioMarcoRequest.value.insertEmpresaDto
+  const tieneEmpresaAsociada =
+    (!ConvenioMarcoRequest.value.empresaDesvinculada &&
+      Boolean(infoConvenioMarcoCompleta.value?.empresa)) ||
+    Boolean(empresa && (empresa.id || empresa.nombre?.trim()))
+
+  if (!tieneEmpresaAsociada) {
+    empresaError.value = true
+    toast.error('El convenio marco debe tener una empresa asociada')
+    return
+  }
+  empresaError.value = false
+
   if (Object.values(dateErrors.value).some(Boolean)) {
     toast.error('Revise las fechas del convenio marco antes de guardar')
     return
@@ -371,7 +391,7 @@ const submitForm = async () => {
   }
 }
 
-const desvincularEmpresa = (id: number) => {
+const desvincularEmpresa = () => {
   const nombreEmpresa = infoConvenioMarcoCompleta.value?.empresa?.nombre_Empresa || 'esta empresa'
   mostrarModalDesvinculacionEmpresa(nombreEmpresa)
 }

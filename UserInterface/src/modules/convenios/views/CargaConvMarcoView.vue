@@ -158,7 +158,7 @@
 
         <!-- Empresa existente -->
         <div v-if="!cargarNuevaEmpresa" class="col-md-6">
-          <label class="form-label">Seleccionar Empresa</label>
+          <label class="form-label">Seleccionar Empresa <span class="text-danger">*</span></label>
           <SearchableSelect
             v-model="selectedEmpresaId"
             :options="empresaOptions"
@@ -202,6 +202,9 @@
             </div>
           </div>
         </div>
+        <div v-if="empresaError" class="text-danger mt-2" role="alert">
+          Debe seleccionar una empresa o ingresar los datos de una nueva empresa.
+        </div>
       </div>
 
       <div class="col-12 mt-4 text-end">
@@ -221,7 +224,7 @@
 import VincularConvEspecifico from '@/modules/convenios/components/VincularConvEspecifico.vue'
 import SearchableSelect from '@/modules/shared/components/SearchableSelect.vue'
 import { useCreateConvMarcoComposable } from '@/modules/convenios/composables/CreateConvMarcoComposable'
-import { computed, toRefs } from 'vue'
+import { computed, ref, toRefs } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppToast } from '@/Services/toastService'
 import { getMarcoDateErrors } from '@/modules/convenios/composables/dateValidation'
@@ -229,6 +232,7 @@ import { getMarcoDateErrors } from '@/modules/convenios/composables/dateValidati
 const router = useRouter()
 const toast = useAppToast()
 const convMarcoState = useCreateConvMarcoComposable()
+const empresaError = ref(false)
 const dateErrors = computed(() =>
   getMarcoDateErrors(
     convMarcoState.ConvenioMarcoRequest.value.insertConvenioDto.fechaFirmaConvenio,
@@ -257,6 +261,14 @@ const empresaOptions = computed(() => {
 const { submitForm: submitFormLogic, resetForm } = convMarcoState
 
 const submitForm = async () => {
+  const empresa = ConvenioMarcoRequest.value.insertEmpresaDto
+  if (!empresa || (!empresa.id && !empresa.nombre?.trim())) {
+    empresaError.value = true
+    toast.error('Debe asociar una empresa al convenio marco')
+    return
+  }
+  empresaError.value = false
+
   if (Object.values(dateErrors.value).some(Boolean)) {
     toast.error('Revise las fechas del convenio marco antes de guardar')
     return

@@ -277,7 +277,7 @@
               </div>
 
               <div v-if="!cargarNuevaEmpresa" class="col-md-6">
-                <label class="form-label">Seleccionar Empresa</label>
+                <label class="form-label">Seleccionar Empresa <span class="text-danger">*</span></label>
                 <SearchableSelect
                   v-model="empresaForm.id"
                   :options="empresaOptions"
@@ -319,6 +319,9 @@
                     <input v-model="empresaForm.email" type="email" class="form-control" />
                   </div>
                 </div>
+              </div>
+              <div v-if="empresaError" class="text-danger mt-2" role="alert">
+                Debe seleccionar una empresa o ingresar los datos de una nueva empresa.
               </div>
             </div>
 
@@ -502,6 +505,7 @@ const {
 } = useCreateConvEspComposable()
 
 const toast = useAppToast()
+const empresaError = ref(false)
 
 const fechaFirma = computed(
   () => ConvenioEspecificoRequest.value.insertConvenioDto.fechaFirmaConvenio || '',
@@ -560,6 +564,18 @@ const eliminarInvolucrado = (index: number) => {
 }
 
 const guardarConvenio = async () => {
+  const empresaSeleccionada =
+    (cargarNuevaEmpresa.value && Boolean(empresaForm.value.nombre?.trim())) ||
+    (!cargarNuevaEmpresa.value && Number(empresaForm.value.id) > 0)
+
+  if (!empresaSeleccionada) {
+    currentStep.value = 1
+    empresaError.value = true
+    toast.error('Debe asociar una empresa al convenio específico')
+    return
+  }
+  empresaError.value = false
+
   if (Object.values(dateErrors.value).some(Boolean)) {
     currentStep.value = 0
     toast.error('Revise las fechas del convenio específico antes de guardar')

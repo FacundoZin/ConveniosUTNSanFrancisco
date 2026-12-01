@@ -55,6 +55,9 @@ namespace APIconvenios.Services
             foreach (var command in Commnands)
                 await command.ExecuteAsync(Convenio, _UnitOfWork);
 
+            if (Convenio.EmpresaId == null && Convenio.empresa == null)
+                return Result<ConvenioCreated>.Error("Debe asociar una empresa al convenio específico.", 400);
+
             _UnitOfWork._ConvenioEspecificoRepository.CreateConvenio(Convenio);
             int rowsAffected = await _UnitOfWork.Save();
 
@@ -137,6 +140,9 @@ namespace APIconvenios.Services
             foreach (var command in commands)
                 await command.ExecuteAsync(Convenio, _UnitOfWork);
 
+            if (Convenio.EmpresaId == null && Convenio.empresa == null)
+                return Result<object?>.Error("Debe asociar una empresa al convenio específico.", 400);
+
             _UnitOfWork._ConvenioEspecificoRepository.ModificarConvenioEspecifico(Convenio);
             int rowsAffected = await _UnitOfWork.Save();
 
@@ -154,6 +160,9 @@ namespace APIconvenios.Services
             var convenio = await _UnitOfWork._ConvenioEspecificoRepository.GetByid(id);
             if (convenio == null)
                 return Result<bool>.Error("No se encontró el convenio específico.", 404);
+
+            if (convenio.EmpresaId == null && convenio.empresa == null)
+                return Result<bool>.Error("No se puede reactivar un convenio específico sin empresa asociada.", 409);
 
             if (convenio.Estado != EstadoConvenio.Finalizado)
                 return Result<bool>.Error("Solo se pueden reactivar convenios finalizados.", 409);
@@ -206,16 +215,10 @@ namespace APIconvenios.Services
             {
                 return Result<bool>.Error("no se pudo encontrar el convenio especifico que intenta modificar", 404);
             }
-            var cmd = new UnlinkEmpresaFromEspecificoCmd();
 
-            await cmd.ExecuteAsync(convenio, _UnitOfWork);
-
-            int rowsAffected = await _UnitOfWork.Save();
-
-            if (rowsAffected == 0)
-                return Result<bool>.Error("No se pudo desvincular.", 500);
-
-            return Result<bool>.Exito(true);
+            return Result<bool>.Error(
+                "No se puede dejar un convenio específico sin empresa. Para cambiarla, seleccione otra durante la actualización.",
+                409);
         }
 
         public async Task<Result<bool>> DesvincularMarco(int IdConvEspecifico)
