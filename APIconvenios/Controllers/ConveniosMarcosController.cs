@@ -64,6 +64,18 @@ namespace APIconvenios.Controllers
             return Ok();
         }
 
+        [HttpPatch("{id:int}/reactivar")]
+        public async Task<IActionResult> ReactivarConvenioMarco(
+            [FromRoute] int id,
+            [FromBody] ReactivarConvenioMarcoDto dto)
+        {
+            var result = await _ConvenioService.ReactivarConvenioMarco(id, dto);
+
+            if (!result.Exit) return StatusCode(result.Errorcode, result.Errormessage);
+
+            return NoContent();
+        }
+
         [HttpPost]
         public async Task<IActionResult> CargarConvenio([FromBody] CargarConvenioMarcoRequestDto dto)
         {

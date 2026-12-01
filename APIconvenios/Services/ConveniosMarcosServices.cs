@@ -3,7 +3,9 @@ using APIconvenios.Interfaces.Repositorio;
 using APIconvenios.Interfaces.Servicios;
 using APIconvenios.Models;
 using APIconvenios.Common;
+using APIconvenios.Common.Enums;
 using APIconvenios.Helpers.Mappers;
+using APIconvenios.Helpers.Validators;
 using APIconvenios.UnitOfWork;
 using Microsoft.Data.Sqlite;
 using APIconvenios.DTOs.Convenios;
@@ -63,6 +65,35 @@ namespace APIconvenios.Services
                 return Result<bool>.Exito(true);
             else
                 return Result<bool>.Error("No se pudo actualizar el convenio marco.", 500);
+        }
+
+        public async Task<Result<bool>> ReactivarConvenioMarco(int id, ReactivarConvenioMarcoDto dto)
+        {
+            var convenio = await _UnitOfWork._ConvenioMarcoRepository.GetByid(id);
+            if (convenio == null)
+                return Result<bool>.Error("No se encontró el convenio marco.", 404);
+
+            if (convenio.Estado != EstadoConvenio.Finalizado)
+                return Result<bool>.Error("Solo se pueden reactivar convenios finalizados.", 409);
+
+            var errorFechas = ValidacionFechasConvenio.ValidarConvenioMarco(
+                dto.FechaFirmaConvenio,
+                dto.FechaFin);
+            if (errorFechas != null)
+                return Result<bool>.Error(errorFechas, 400);
+
+            convenio.FechaFirmaConvenio = dto.FechaFirmaConvenio;
+            convenio.FechaFin = dto.FechaFin;
+            convenio.Estado = ValidacionFechasConvenio.DeterminarEstado(
+                dto.FechaFirmaConvenio!.Value,
+                DateOnly.FromDateTime(DateTime.Now));
+
+            _UnitOfWork._ConvenioMarcoRepository.ModificarConvenioMarco(convenio);
+            var rowsAffected = await _UnitOfWork.Save();
+
+            return rowsAffected > 0
+                ? Result<bool>.Exito(true)
+                : Result<bool>.Error("No se pudo reactivar el convenio marco.", 500);
         }
 
         public async Task<Result<bool>> BorrarConvenioMarco(int id)

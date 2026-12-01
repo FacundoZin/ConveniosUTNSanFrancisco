@@ -16,6 +16,10 @@ import type { UpdateConvenioEspecificoRequestDto } from '@/Types/ConvenioEspecif
 import type { UltimosConveniosDto } from '@/Types/Convenios/ConvenioUltimoDto'
 import type { ComboBoxConvenioMarcoDto } from '@/Types/ConvenioMarco/ComboBoxConvenioMarcoDto'
 import type { InvolucradosWithConveniosDto } from '@/Types/Involucrados/InvolucradosWithConveniosDto'
+import type {
+  ReactivarConvenioEspecificoFechas,
+  ReactivarConvenioMarcoFechas,
+} from '@/Types/Convenios/ReactivarConvenioFechas'
 
 import { API_URL, getErrorMessage } from '@/Services/apiBaseService'
 
@@ -107,6 +111,32 @@ export default class ConvenioService {
       return { isSuccess: true, value, status: response.status }
     } catch (Ex: any) {
       return { isSuccess: false, error: { message: getErrorMessage(Ex), status: Ex.response?.status } }
+    }
+  }
+
+  static async ReactivarConvenioMarco(
+    id: number,
+    fechas: ReactivarConvenioMarcoFechas,
+  ): Promise<Result<boolean>> {
+    try {
+      const response = await axios.patch(`${API_URL}/ConveniosMarcos/${id}/reactivar`, fechas)
+      return { isSuccess: true, value: true, status: response.status }
+    } catch (Ex: unknown) {
+      const status = axios.isAxiosError(Ex) ? (Ex.response?.status ?? 500) : 500
+      return { isSuccess: false, error: { message: getErrorMessage(Ex), status } }
+    }
+  }
+
+  static async ReactivarConvenioEspecifico(
+    id: number,
+    fechas: ReactivarConvenioEspecificoFechas,
+  ): Promise<Result<boolean>> {
+    try {
+      const response = await axios.patch(`${API_URL}/ConveniosEspecificos/${id}/reactivar`, fechas)
+      return { isSuccess: true, value: true, status: response.status }
+    } catch (Ex: unknown) {
+      const status = axios.isAxiosError(Ex) ? (Ex.response?.status ?? 500) : 500
+      return { isSuccess: false, error: { message: getErrorMessage(Ex), status } }
     }
   }
 

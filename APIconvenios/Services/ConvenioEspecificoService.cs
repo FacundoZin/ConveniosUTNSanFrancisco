@@ -1,10 +1,12 @@
 ﻿using APIconvenios.Commands.ConvenioEspecificoCommands;
 using APIconvenios.Commands.ConvenioEspecificoCommands.Commands;
 using APIconvenios.Common;
+using APIconvenios.Common.Enums;
 using APIconvenios.DTOs.Archivo;
 using APIconvenios.DTOs.ConvenioEspecifico;
 using APIconvenios.DTOs.Convenios;
 using APIconvenios.Helpers.Mappers;
+using APIconvenios.Helpers.Validators;
 using APIconvenios.Interfaces.Servicios;
 using APIconvenios.Models;
 using APIconvenios.UnitOfWork;
@@ -143,6 +145,39 @@ namespace APIconvenios.Services
                 return Result<object?>.Exito(new ConvenioCreated { Id = Convenio.Id, ConvenioType = "especifico" });
             else
                 return Result<object?>.Error("No se pudo actualizar el convenio especifico.", 500);
+        }
+
+        public async Task<Result<bool>> ReactivarConvenioEspecifico(
+            int id,
+            ReactivarConvenioEspecificoDto dto)
+        {
+            var convenio = await _UnitOfWork._ConvenioEspecificoRepository.GetByid(id);
+            if (convenio == null)
+                return Result<bool>.Error("No se encontró el convenio específico.", 404);
+
+            if (convenio.Estado != EstadoConvenio.Finalizado)
+                return Result<bool>.Error("Solo se pueden reactivar convenios finalizados.", 409);
+
+            var errorFechas = ValidacionFechasConvenio.ValidarConvenioEspecifico(
+                dto.FechaFirmaConvenio,
+                dto.FechaInicioActividades,
+                dto.FechaFinConvenio);
+            if (errorFechas != null)
+                return Result<bool>.Error(errorFechas, 400);
+
+            convenio.FechaFirmaConvenio = dto.FechaFirmaConvenio;
+            convenio.FechaInicioActividades = dto.FechaInicioActividades;
+            convenio.FechaFinConvenio = dto.FechaFinConvenio;
+            convenio.Estado = ValidacionFechasConvenio.DeterminarEstado(
+                dto.FechaFirmaConvenio!.Value,
+                DateOnly.FromDateTime(DateTime.Now));
+
+            _UnitOfWork._ConvenioEspecificoRepository.ModificarConvenioEspecifico(convenio);
+            var rowsAffected = await _UnitOfWork.Save();
+
+            return rowsAffected > 0
+                ? Result<bool>.Exito(true)
+                : Result<bool>.Error("No se pudo reactivar el convenio específico.", 500);
         }
 
         public async Task<Result<int>> GetIdByNumeroConvenio(string NumeroConvenio)

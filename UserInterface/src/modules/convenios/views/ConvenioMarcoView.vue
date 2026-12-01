@@ -134,10 +134,29 @@
 
     <!-- Botones finales -->
     <div class="mt-5 d-flex gap-3 justify-content-center">
+      <button
+        v-if="Convenio.estado === EstadoConvenio.Finalizado"
+        type="button"
+        class="btn btn-success"
+        @click="showReactivationModal = true"
+      >
+        <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>
+        Actualizar fechas y reactivar
+      </button>
       <button class="btn btn-primary" @click="editConvenio">Editar Convenio</button>
       <button class="btn btn-primary" @click="CargarEspecifico">Cargar Convenio Específico</button>
       <button class="btn btn-danger" @click="showDeleteModal = true">Eliminar Convenio</button>
     </div>
+
+    <ReactivarConvenioModal
+      :show="showReactivationModal"
+      tipo="marco"
+      :fecha-firma-convenio="Convenio.fechaFirmaConvenio"
+      :fecha-fin="Convenio.fechaFin"
+      :is-submitting="isReactivating"
+      @confirmar="reactivarConvenio"
+      @cancelar="showReactivationModal = false"
+    />
 
     <ConfirmacionModal
       :show="showDeleteModal"
@@ -213,10 +232,15 @@ import AreasCardList from '@/modules/involucrados/components/AreasCardList.vue'
 import EmpresaCardReadOnly from '@/modules/empresas/components/EmpresaCardReadOnly.vue'
 import FileUploader from '@/modules/convenios/components/FileUploader.vue'
 import CargaConvEspecificoView from '@/modules/convenios/views/CargaConvEspecificoView.vue'
+import ReactivarConvenioModal from '@/modules/convenios/components/ReactivarConvenioModal.vue'
 import router from '@/router'
 import ConvenioService from '@/modules/convenios/services/ConvenioService'
 import DocumentService from '@/modules/shared/services/DocumentService'
-import { EstadoConvenioTexto } from '@/Types/Enums/Enums'
+import { EstadoConvenio, EstadoConvenioTexto } from '@/Types/Enums/Enums'
+import type {
+  ReactivarConvenioEspecificoFechas,
+  ReactivarConvenioMarcoFechas,
+} from '@/Types/Convenios/ReactivarConvenioFechas'
 import { isAxiosError } from 'axios'
 import { onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -228,6 +252,8 @@ import { storeToRefs } from 'pinia'
 const isLoading = ref(false)
 const showDeleteModal = ref(false)
 const showCreateSpecificModal = ref(false)
+const showReactivationModal = ref(false)
+const isReactivating = ref(false)
 const errorMessage = ref<string>('')
 const toast = useAppToast()
 const route = useRoute()
@@ -264,6 +290,25 @@ const fetchConvenio = async () => {
       console.log(error)
     }
   }
+}
+
+const reactivarConvenio = async (
+  fechas: ReactivarConvenioMarcoFechas | ReactivarConvenioEspecificoFechas,
+) => {
+  if (!Convenio.value || !('fechaFin' in fechas)) return
+
+  isReactivating.value = true
+  const result = await ConvenioService.ReactivarConvenioMarco(Convenio.value.id, fechas)
+  isReactivating.value = false
+
+  if (!result.isSuccess) {
+    toast.error(result.error.message)
+    return
+  }
+
+  showReactivationModal.value = false
+  toast.success('Se actualizaron las fechas y el estado del convenio marco.')
+  await fetchConvenio()
 }
 
 onMounted(async () => {

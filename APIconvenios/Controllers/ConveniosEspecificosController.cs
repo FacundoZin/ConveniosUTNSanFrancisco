@@ -64,6 +64,18 @@ namespace APIconvenios.Controllers
             return Ok();
         }
 
+        [HttpPatch("{id:int}/reactivar")]
+        public async Task<IActionResult> ReactivarConvenioEspecifico(
+            [FromRoute] int id,
+            [FromBody] ReactivarConvenioEspecificoDto dto)
+        {
+            var result = await _ConvenioEspecifcoService.ReactivarConvenioEspecifico(id, dto);
+
+            if (!result.Exit) return StatusCode(result.Errorcode, result.Errormessage);
+
+            return NoContent();
+        }
+
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {

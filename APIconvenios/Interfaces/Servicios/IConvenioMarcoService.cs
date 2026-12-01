@@ -11,6 +11,7 @@ namespace APIconvenios.Interfaces.Servicios
         Task<Result<InfoConvenioMarcoDto?>> ObtenerConvenioMarcoCompleto(int id);
         Task<Result<bool>> BorrarConvenioMarco(int id);
         Task<Result<bool>> ActualizarConvenioMarco(UpdateConvenioMarcoRequetsDto requetsDto);
+        Task<Result<bool>> ReactivarConvenioMarco(int id, ReactivarConvenioMarcoDto dto);
         Task<Result<ConvenioCreated>> CargarConvenioMarco(CargarConvenioMarcoRequestDto requestDto);
         Task<Result<bool>> DesvincularEspecifico(int IdMarco, int IdEspecifico);
         Task<Result<bool>> DesvincularEmpresa(int IdMarco);
