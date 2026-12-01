@@ -65,6 +65,25 @@ export default class DocumentService {
     }
   }
 
+  static async ObtenerArchivoParaVistaPrevia(idDocumento: number): Promise<Blob> {
+    const response = await axios.get<Blob>(`${API_URL}/Documents/${idDocumento}`, {
+      responseType: 'blob',
+    })
+    const contentType = (response.headers['content-type'] || response.data.type)
+      .split(';', 1)[0]
+      .trim()
+      .toLowerCase()
+    const supportedContentTypes = ['application/pdf', 'image/png', 'image/jpeg']
+
+    if (!supportedContentTypes.includes(contentType)) {
+      throw new Error('El formato de este documento no admite vista previa.')
+    }
+
+    return response.data.type === contentType
+      ? response.data
+      : response.data.slice(0, response.data.size, contentType)
+  }
+
   static async GetArchivosConvMarco(idConvenio: number): Promise<Result<ViewArchivoDto[]>> {
     try {
       const response = await axios.get(`${API_URL}/ConveniosMarcos/archivos/${idConvenio}`)

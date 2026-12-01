@@ -85,12 +85,22 @@
                 </div>
 
                 <div class="col-md-6">
-                  <label class="form-label">Título</label>
+                  <label class="form-label" for="tituloConvenioEspecifico">
+                    Título <span class="text-danger">*</span>
+                  </label>
                   <input
+                    id="tituloConvenioEspecifico"
                     v-model="ConvenioEspecificoRequest.insertConvenioDto.titulo"
                     type="text"
                     class="form-control"
+                    :class="{ 'is-invalid': getFieldError('titulo') }"
+                    :aria-invalid="Boolean(getFieldError('titulo'))"
+                    :aria-describedby="getFieldError('titulo') ? 'titulo-error' : undefined"
+                    data-validation-field="titulo"
                   />
+                  <div v-if="getFieldError('titulo')" id="titulo-error" class="invalid-feedback">
+                    {{ getFieldError('titulo') }}
+                  </div>
                 </div>
 
                 <div class="col-md-6">
@@ -101,7 +111,9 @@
                     class="form-control"
                     :max="ConvenioEspecificoRequest.insertConvenioDto.fechaFinConvenio || undefined"
                     :class="{ 'is-invalid': dateErrors.fechaFirma }"
-                    aria-describedby="fecha-firma-error"
+                    :aria-invalid="Boolean(dateErrors.fechaFirma)"
+                    :aria-describedby="dateErrors.fechaFirma ? 'fecha-firma-error' : undefined"
+                    data-validation-field="fechaFirma"
                   />
                   <div v-if="dateErrors.fechaFirma" id="fecha-firma-error" class="invalid-feedback">
                     {{ dateErrors.fechaFirma }}
@@ -117,7 +129,11 @@
                     :min="ConvenioEspecificoRequest.insertConvenioDto.fechaFirmaConvenio || undefined"
                     :max="ConvenioEspecificoRequest.insertConvenioDto.fechaFinConvenio || undefined"
                     :class="{ 'is-invalid': dateErrors.fechaInicioActividades }"
-                    aria-describedby="fecha-inicio-error"
+                    :aria-invalid="Boolean(dateErrors.fechaInicioActividades)"
+                    :aria-describedby="
+                      dateErrors.fechaInicioActividades ? 'fecha-inicio-error' : undefined
+                    "
+                    data-validation-field="fechaInicioActividades"
                   />
                   <div
                     v-if="dateErrors.fechaInicioActividades"
@@ -136,7 +152,9 @@
                     class="form-control"
                     :min="fechaFinMinima || undefined"
                     :class="{ 'is-invalid': dateErrors.fechaFin }"
-                    aria-describedby="fecha-fin-error"
+                    :aria-invalid="Boolean(dateErrors.fechaFin)"
+                    :aria-describedby="dateErrors.fechaFin ? 'fecha-fin-error' : undefined"
+                    data-validation-field="fechaFin"
                   />
                   <div v-if="dateErrors.fechaFin" id="fecha-fin-error" class="invalid-feedback">
                     {{ dateErrors.fechaFin }}
@@ -282,7 +300,17 @@
                   v-model="empresaForm.id"
                   :options="empresaOptions"
                   placeholder="Buscar o seleccionar empresa..."
+                  :is-invalid="Boolean(getFieldError('empresa'))"
+                  :aria-invalid="Boolean(getFieldError('empresa'))"
+                  :aria-describedby="getFieldError('empresa') ? 'empresa-error' : undefined"
                 />
+                <div
+                  v-if="getFieldError('empresa')"
+                  id="empresa-error"
+                  class="invalid-feedback d-block mt-1"
+                >
+                  {{ getFieldError('empresa') }}
+                </div>
               </div>
 
               <div v-else class="border rounded p-3 bg-white">
@@ -290,8 +318,26 @@
 
                 <div class="row g-3">
                   <div class="col-md-6">
-                    <label class="form-label">Nombre</label>
-                    <input v-model="empresaForm.nombre" type="text" class="form-control" required />
+                  <label class="form-label" for="nuevaEmpresaNombre">
+                    Nombre <span class="text-danger">*</span>
+                  </label>
+                  <input
+                    id="nuevaEmpresaNombre"
+                      v-model="empresaForm.nombre"
+                      type="text"
+                      class="form-control"
+                      :class="{ 'is-invalid': getFieldError('empresa') }"
+                      :aria-invalid="Boolean(getFieldError('empresa'))"
+                      :aria-describedby="getFieldError('empresa') ? 'empresa-error' : undefined"
+                      data-validation-field="empresa"
+                    />
+                    <div
+                      v-if="getFieldError('empresa')"
+                      id="empresa-error"
+                      class="invalid-feedback"
+                    >
+                      {{ getFieldError('empresa') }}
+                    </div>
                   </div>
 
                   <div class="col-md-6">
@@ -320,9 +366,6 @@
                   </div>
                 </div>
               </div>
-              <div v-if="empresaError" class="text-danger mt-2" role="alert">
-                Debe seleccionar una empresa o ingresar los datos de una nueva empresa.
-              </div>
             </div>
 
             <hr v-if="!props.embedded" class="my-4" />
@@ -341,6 +384,9 @@
               class="p-4 bg-light border rounded mb-4"
             >
               <h4 class="text-primary mb-3">Cargar Involucrados</h4>
+              <p class="form-text">
+                Este paso es opcional. Podés agregar involucrados ahora o continuar sin agregarlos.
+              </p>
 
               <InvolucradoForm
                 :involucrados-existentes="involucradosForm"
@@ -383,28 +429,20 @@
         </button>
         <div class="d-flex gap-2 ms-auto">
           <button
-            v-if="currentStep > 0"
             type="button"
             class="btn btn-outline-secondary rounded-pill px-4"
+            :disabled="currentStep === 0"
             @click="cambiarPaso(currentStep - 1)"
           >
             <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
             Anterior
           </button>
           <button
-            v-if="currentStep < pasos.length - 1"
-            type="button"
-            class="btn btn-primary rounded-pill px-4"
-            @click="avanzarPaso"
-          >
-            Siguiente
-            <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
-          </button>
-          <button
-            v-else
-            type="submit"
-            class="btn btn-success rounded-pill px-4"
+            :type="currentStep === pasos.length - 1 ? 'submit' : 'button'"
+            class="btn wizard-primary-action rounded-pill px-4"
+            :class="currentStep === pasos.length - 1 ? 'btn-success' : 'btn-primary'"
             :disabled="IsLoading"
+            @click="currentStep < pasos.length - 1 ? avanzarPaso() : undefined"
           >
             <span
               v-if="IsLoading"
@@ -412,7 +450,12 @@
               role="status"
               aria-hidden="true"
             ></span>
-            Crear convenio
+            {{ currentStep === pasos.length - 1 ? 'Crear convenio' : 'Siguiente' }}
+            <i
+              v-if="currentStep < pasos.length - 1"
+              class="bi bi-arrow-right ms-1"
+              aria-hidden="true"
+            ></i>
           </button>
         </div>
       </div>
@@ -467,17 +510,81 @@ const currentStep = ref(0)
 const formRef = ref<HTMLFormElement | null>(null)
 const stepViewportRef = ref<HTMLElement | null>(null)
 const stepHeight = ref<number | null>(null)
+const validationAttemptedStep = ref<number | null>(null)
+
+type WizardField = 'titulo' | 'fechaFirma' | 'fechaInicioActividades' | 'fechaFin' | 'empresa'
+
+type WizardFieldError = {
+  field: WizardField
+  message: string
+}
+
+const getStepErrors = (step: number): WizardFieldError[] => {
+  if (step === 0) {
+    const errors: WizardFieldError[] = []
+    if (!ConvenioEspecificoRequest.value.insertConvenioDto.titulo?.trim()) {
+      errors.push({ field: 'titulo', message: 'Ingresá un título para el convenio.' })
+    }
+
+    for (const [field, message] of Object.entries(dateErrors.value)) {
+      if (message) {
+        errors.push({
+          field: field as Exclude<WizardField, 'titulo' | 'empresa'>,
+          message,
+        })
+      }
+    }
+    return errors
+  }
+
+  if (step === 1) {
+    const tieneEmpresa =
+      (cargarNuevaEmpresa.value && Boolean(empresaForm.value.nombre?.trim())) ||
+      (!cargarNuevaEmpresa.value && Number(empresaForm.value.id) > 0)
+    return tieneEmpresa
+      ? []
+      : [
+          {
+            field: 'empresa',
+            message: 'Elegí una empresa existente o ingresá el nombre de una nueva.',
+          },
+        ]
+  }
+
+  return []
+}
+
+const stepErrors = computed(() =>
+  validationAttemptedStep.value === null ? [] : getStepErrors(validationAttemptedStep.value),
+)
+
+const getFieldError = (field: WizardField) =>
+  stepErrors.value.find((error) => error.field === field)?.message
+
+const validateStep = (step: number): boolean => {
+  const errors = getStepErrors(step)
+  if (errors.length === 0) {
+    validationAttemptedStep.value = null
+    return true
+  }
+
+  validationAttemptedStep.value = step
+  return false
+}
 
 const avanzarPaso = () => {
-  if (formRef.value?.reportValidity() === false) return
-  cambiarPaso(Math.min(currentStep.value + 1, pasos.length - 1))
+  cambiarPaso(currentStep.value + 1)
 }
 
 const cambiarPaso = (nextStep: number) => {
+  const targetStep = Math.max(0, Math.min(nextStep, pasos.length - 1))
+  if (targetStep > currentStep.value && !validateStep(currentStep.value)) return
+
+  validationAttemptedStep.value = null
   if (stepViewportRef.value) {
     stepHeight.value = stepViewportRef.value.clientHeight
   }
-  currentStep.value = nextStep
+  currentStep.value = targetStep
 }
 
 const animateStepHeight = (element: Element) => {
@@ -507,7 +614,6 @@ const {
 } = useCreateConvEspComposable(props.empresaIdInicial)
 
 const toast = useAppToast()
-const empresaError = ref(false)
 
 const fechaFirma = computed(
   () => ConvenioEspecificoRequest.value.insertConvenioDto.fechaFirmaConvenio || '',
@@ -566,22 +672,14 @@ const eliminarInvolucrado = (index: number) => {
 }
 
 const guardarConvenio = async () => {
-  const empresaSeleccionada =
-    (cargarNuevaEmpresa.value && Boolean(empresaForm.value.nombre?.trim())) ||
-    (!cargarNuevaEmpresa.value && Number(empresaForm.value.id) > 0)
-
-  if (!empresaSeleccionada) {
-    currentStep.value = 1
-    empresaError.value = true
-    toast.error('Debe asociar una empresa al convenio específico')
+  if (props.embedded && currentStep.value < pasos.length - 1) {
+    avanzarPaso()
     return
   }
-  empresaError.value = false
 
-  if (Object.values(dateErrors.value).some(Boolean)) {
-    currentStep.value = 0
-    toast.error('Revise las fechas del convenio específico antes de guardar')
-    return
+  if (!props.embedded) {
+    if (!validateStep(0)) return
+    if (!validateStep(1)) return
   }
 
   const result = await submitFormLogic()
@@ -677,6 +775,10 @@ const irAlConvenio = () => {
   flex: 0 0 auto;
   padding-top: 1rem;
   border-top: 1px solid var(--bs-border-color);
+}
+
+.wizard-primary-action {
+  min-width: 9.5rem;
 }
 
 .wizard-step-label {

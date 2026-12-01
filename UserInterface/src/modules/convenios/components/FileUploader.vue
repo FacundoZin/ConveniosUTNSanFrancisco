@@ -24,11 +24,38 @@
               <div
                 class="card-body d-flex flex-column justify-content-center align-items-center text-center"
               >
-                <i class="bi bi-file-earmark-text fs-1 text-primary"></i>
+                <i
+                  class="bi fs-1"
+                  :class="getDocumentPresentation(archivo.nombreArchivo).iconClass"
+                  aria-hidden="true"
+                ></i>
 
                 <h6 class="mt-3 text-truncate w-100" :title="archivo.nombreArchivo">
                   {{ archivo.nombreArchivo }}
                 </h6>
+
+                <span
+                  class="badge rounded-pill mt-1"
+                  :class="getDocumentPresentation(archivo.nombreArchivo).badgeClass"
+                >
+                  {{ getDocumentPresentation(archivo.nombreArchivo).typeLabel }}
+                </span>
+                <small
+                  v-if="getDocumentPresentation(archivo.nombreArchivo).statusLabel"
+                  class="mt-2 text-muted"
+                >
+                  {{ getDocumentPresentation(archivo.nombreArchivo).statusLabel }}
+                </small>
+                <button
+                  v-if="getDocumentPresentation(archivo.nombreArchivo).previewable"
+                  type="button"
+                  class="btn btn-sm btn-outline-primary mt-3"
+                  :aria-label="`Previsualizar ${archivo.nombreArchivo}`"
+                  @click="archivoParaPrevisualizar = archivo"
+                >
+                  <i class="bi bi-eye me-1" aria-hidden="true"></i>
+                  Vista previa
+                </button>
               </div>
 
               <!-- Botón descargar -->
@@ -140,12 +167,19 @@
         </div>
       </div>
     </div>
+
+    <DocumentPreviewModal
+      v-if="archivoParaPrevisualizar"
+      :documento="archivoParaPrevisualizar"
+      @cerrar="archivoParaPrevisualizar = null"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import type { ViewArchivoDto } from '@/Types/ViewModels/ViewModels'
 import { ref } from 'vue'
+import DocumentPreviewModal from '@/modules/shared/components/DocumentPreviewModal.vue'
 
 defineProps<{
   archivos?: ViewArchivoDto[]
@@ -154,6 +188,7 @@ defineProps<{
 const emit = defineEmits(['archivo-cargado', 'archivo-eliminado', 'archivo-descargado'])
 
 const mostrarModal = ref(false)
+const archivoParaPrevisualizar = ref<ViewArchivoDto | null>(null)
 const nombreArchivo = ref('')
 const archivoSeleccionado = ref<File | null>(null)
 const errorArchivo = ref('')
@@ -170,6 +205,69 @@ const allowedContentTypes = new Map([
   ['png', 'image/png'],
   ['jpg', 'image/jpeg'],
 ])
+
+type DocumentPresentation = {
+  iconClass: string
+  typeLabel: string
+  statusLabel?: string
+  badgeClass: string
+  previewable: boolean
+}
+
+const documentPresentationByExtension: Record<string, DocumentPresentation> = {
+  pdf: {
+    iconClass: 'bi-file-earmark-pdf text-danger',
+    typeLabel: 'PDF',
+    badgeClass: 'bg-danger-subtle text-danger-emphasis',
+    previewable: true,
+  },
+  png: {
+    iconClass: 'bi-file-earmark-image text-primary',
+    typeLabel: 'Imagen PNG',
+    badgeClass: 'bg-primary-subtle text-primary-emphasis',
+    previewable: true,
+  },
+  jpg: {
+    iconClass: 'bi-file-earmark-image text-primary',
+    typeLabel: 'Imagen JPG',
+    badgeClass: 'bg-primary-subtle text-primary-emphasis',
+    previewable: true,
+  },
+  jpeg: {
+    iconClass: 'bi-file-earmark-image text-primary',
+    typeLabel: 'Imagen JPEG',
+    badgeClass: 'bg-primary-subtle text-primary-emphasis',
+    previewable: true,
+  },
+  docx: {
+    iconClass: 'bi-file-earmark-word text-primary',
+    typeLabel: 'Documento Word',
+    statusLabel: 'Solo descarga',
+    badgeClass: 'bg-primary-subtle text-primary-emphasis',
+    previewable: false,
+  },
+  xlsx: {
+    iconClass: 'bi-file-earmark-excel text-success',
+    typeLabel: 'Planilla Excel',
+    statusLabel: 'Solo descarga',
+    badgeClass: 'bg-success-subtle text-success-emphasis',
+    previewable: false,
+  },
+}
+
+const getDocumentPresentation = (fileName: string): DocumentPresentation => {
+  const extension = fileName.split('.').pop()?.toLowerCase() ?? ''
+
+  return (
+    documentPresentationByExtension[extension] ?? {
+      iconClass: 'bi-file-earmark-text text-secondary',
+      typeLabel: 'Archivo',
+      statusLabel: 'Vista previa no disponible',
+      badgeClass: 'bg-secondary-subtle text-secondary-emphasis',
+      previewable: false,
+    }
+  )
+}
 
 const seleccionarArchivo = (file: File) => {
   const extension = file.name.split('.').pop()?.toLowerCase()
