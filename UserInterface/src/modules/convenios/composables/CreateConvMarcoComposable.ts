@@ -1,22 +1,19 @@
-import EmpresaService from '@/modules/empresas/services/EmpresaService';
 import ConvenioService from '@/modules/convenios/services/ConvenioService'
 import {
   createRequestConvMarc,
   type CargarConvenioMarcoRequestDto,
 } from '@/Types/ConvenioMarco/CreateConvenioMarco'
-import type { ComboBoxEmpresasDto } from '@/Types/Empresa/ComboBoxEmpresaDto'
 import type { InsertEmpresaDto } from '@/Types/Empresa/InsertEmpresa'
 import type { ConvenioCreated } from '@/Types/ViewModels/ViewModels'
 import { isAxiosError } from 'axios'
 import { getErrorMessage } from '@/Services/apiBaseService'
-import { computed, onMounted, ref, watch, type Ref } from 'vue'
+import { computed, ref, watch, type Ref } from 'vue'
 
 // Define el tipo de retorno para que TypeScript sepa qué devuelve el composable
 interface CreateConvenioMarcoComposable {
   IsLoading: Ref<boolean>
   ConvenioMarcoRequest: Ref<CargarConvenioMarcoRequestDto>
   errorMensaje: Ref<string | null>
-  empresas: Ref<ComboBoxEmpresasDto[]>
   cargarNuevaEmpresa: Ref<boolean>
   ConvenioCreado: Ref<ConvenioCreated | null>
   empresaForm: Ref<InsertEmpresaDto> // Es un computed, pero se trata como Ref en el retorno
@@ -30,7 +27,6 @@ export function useCreateConvMarcoComposable(): CreateConvenioMarcoComposable {
   const IsLoading = ref(false)
   const ConvenioMarcoRequest = ref<CargarConvenioMarcoRequestDto>(createRequestConvMarc())
   const errorMensaje = ref<string | null>(null)
-  const empresas = ref<ComboBoxEmpresasDto[]>([])
   const cargarNuevaEmpresa = ref(false)
   const selectedEmpresaId = ref<number | null>(null)
   const ConvenioCreado = ref<ConvenioCreated | null>(null)
@@ -73,18 +69,6 @@ export function useCreateConvMarcoComposable(): CreateConvenioMarcoComposable {
     },
   })
 
-  const getEmpresas = async () => {
-    try {
-      const response = await EmpresaService.GetEmpresas()
-
-      if (response) {
-        empresas.value = response
-      }
-    } catch (err) {
-      console.error('Error al obtener empresas', err)
-    }
-  }
-
   const submitForm = async (): Promise<ConvenioCreated | null> => {
     IsLoading.value = true
     errorMensaje.value = null
@@ -113,12 +97,6 @@ export function useCreateConvMarcoComposable(): CreateConvenioMarcoComposable {
     cargarNuevaEmpresa.value = false
     selectedEmpresaId.value = null
   }
-
-  onMounted(async () => {
-    IsLoading.value = true
-    await getEmpresas()
-    IsLoading.value = false
-  })
 
   watch(cargarNuevaEmpresa, (nuevoValor) => {
     if (nuevoValor) {
@@ -162,7 +140,6 @@ export function useCreateConvMarcoComposable(): CreateConvenioMarcoComposable {
     IsLoading,
     ConvenioMarcoRequest,
     errorMensaje,
-    empresas,
     cargarNuevaEmpresa,
     ConvenioCreado,
     empresaForm,

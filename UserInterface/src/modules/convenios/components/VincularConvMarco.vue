@@ -1,102 +1,107 @@
 <template>
   <div class="d-flex flex-column">
-    <label class="form-label fw-semibold">
+    <label for="convenio-marco-select" class="form-label fw-semibold">
       Seleccione el convenio marco a vincular
     </label>
     <SearchableSelect
+      id="convenio-marco-select"
       v-model="selectedId"
-      :options="convenioMarcoOptions"
+      :load-options="loadConveniosMarcos"
+      :selected-option="selectedOption"
       placeholder="Buscar o seleccionar convenio marco..."
-      :disabled="isLoading"
+      search-placeholder="Buscar por título o número..."
+      search-label="Buscar convenio marco por título o número"
+      empty-message="Todavía no hay convenios marco disponibles."
+      :page-size="8"
+      :disabled="isResolvingSelected"
     />
 
-    <div v-if="isLoading" class="text-center py-2 mt-2">
-      <div class="spinner-border spinner-border-sm text-primary" role="status">
-        <span class="visually-hidden">Cargando...</span>
-      </div>
-    </div>
-
-    <div v-if="errorMensaje" class="alert alert-danger mt-2" role="alert">
-      {{ errorMensaje }}
-    </div>
-
-    <div v-if="!isLoading && conveniosMarcos.length === 0" class="alert alert-info mt-2" role="alert">
-      No hay convenios marcos disponibles
-    </div>
-
-    <div v-if="selectedId" class="alert alert-success mt-2 py-2 small" role="alert">
-      <i class="bi bi-check-circle me-2"></i>
-      Convenio marco seleccionado
-    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import ConvenioService from '@/modules/convenios/services/ConvenioService'
 import SearchableSelect from '@/modules/shared/components/SearchableSelect.vue'
+import type { SelectOption } from '@/modules/shared/components/SearchableSelect.vue'
 import type { ComboBoxConvenioMarcoDto } from '@/Types/ConvenioMarco/ComboBoxConvenioMarcoDto'
-import { computed, onMounted, ref, watch } from 'vue'
-
-interface RequestWithConvenioMarco {
-  idConvenioMarco?: number | null
-  idMarcoVinculado?: number | null
-}
+import { onMounted, ref, watch } from 'vue'
 
 const props = defineProps<{
-  request: RequestWithConvenioMarco
+  modelValue: number | null
 }>()
 
-const conveniosMarcos = ref<ComboBoxConvenioMarcoDto[]>([])
-const isLoading = ref(false)
-const errorMensaje = ref('')
-const selectedId = ref<number | null>(
-  props.request.idConvenioMarco ?? props.request.idMarcoVinculado ?? null,
-)
+const emit = defineEmits<{
+  (event: 'update:modelValue', value: number | null): void
+}>()
 
-const convenioMarcoOptions = computed(() => {
-  return conveniosMarcos.value.map((cm) => ({
-    id: cm.id,
-    label: cm.titulo,
-  }))
+const selectedOption = ref<SelectOption | null>(null)
+const isResolvingSelected = ref(false)
+const selectedId = ref<number | null>(props.modelValue)
+let resolutionSequence = 0
+
+const toSelectOption = (convenio: ComboBoxConvenioMarcoDto): SelectOption => ({
+  id: convenio.id,
+  label: convenio.titulo,
+  description: convenio.numeroConvenio || undefined,
 })
 
-watch(selectedId, (newVal) => {
-  const val = (newVal as number) || null
-
-  if ('idConvenioMarco' in props.request) {
-    props.request.idConvenioMarco = val
+const loadConveniosMarcos = async (searchTerm: string, page: number, pageSize: number) => {
+  const result = await ConvenioService.GetConveniosMarcosPaginado(page, pageSize, searchTerm)
+  if (!result.exit) {
+    throw new Error(result.errormessage || 'Error al cargar convenios marco')
   }
 
-  if ('idMarcoVinculado' in props.request) {
-    props.request.idMarcoVinculado = val
+  return {
+    options: result.data.map(toSelectOption),
+    totalItems: result.totalItems,
+    totalPages: result.totalPages,
+    currentPage: result.currentPage,
+  }
+}
+
+const resolveSelectedOption = async (id: number) => {
+  const sequence = ++resolutionSequence
+  isResolvingSelected.value = true
+
+  try {
+    const result = await ConvenioService.GetOpcionConvenioMarco(id)
+    if (sequence === resolutionSequence && result.isSuccess && result.value) {
+      selectedOption.value = toSelectOption(result.value)
+    }
+  } catch {
+    if (sequence === resolutionSequence) {
+      selectedOption.value = null
+    }
+  } finally {
+    if (sequence === resolutionSequence) {
+      isResolvingSelected.value = false
+    }
+  }
+}
+
+watch(selectedId, (newVal) => {
+  if (newVal !== props.modelValue) {
+    emit('update:modelValue', newVal)
   }
 })
 
 watch(
-  () => props.request.idConvenioMarco ?? props.request.idMarcoVinculado,
-  (newVal) => {
-    if (newVal != null && newVal !== selectedId.value) {
-      selectedId.value = newVal
-    }
+  () => props.modelValue,
+  async (newVal) => {
+    if (newVal === selectedId.value) return
+
+    selectedId.value = newVal
+    selectedOption.value = null
+    resolutionSequence += 1
+    isResolvingSelected.value = false
+
+    if (newVal != null) await resolveSelectedOption(newVal)
   },
 )
 
-const fetchConveniosMarcos = async () => {
-  isLoading.value = true
-  errorMensaje.value = ''
-
-  const result = await ConvenioService.GetAllConveniosMarcos()
-
-  isLoading.value = false
-
-  if (result.isSuccess) {
-    conveniosMarcos.value = result.value
-  } else {
-    errorMensaje.value = result.error?.message || 'Error al cargar convenios marcos'
-  }
-}
-
 onMounted(() => {
-  fetchConveniosMarcos()
+  if (selectedId.value != null) {
+    void resolveSelectedOption(selectedId.value)
+  }
 })
 </script>

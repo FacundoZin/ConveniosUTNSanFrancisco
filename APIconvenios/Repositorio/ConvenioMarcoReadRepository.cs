@@ -26,11 +26,70 @@ namespace APIconvenios.Repositorio
         public async Task<List<ComboBoxConvenioMarcoDto>> GetAllWithoutTracking()
         {
             var convenios = await _Context.ConveniosMarcos.AsNoTracking()
-                .Select(cm => new ComboBoxConvenioMarcoDto { Id = cm.Id, Titulo = cm.Titulo }).ToListAsync();
+                .Select(cm => new ComboBoxConvenioMarcoDto
+                {
+                    Id = cm.Id,
+                    Titulo = cm.Titulo,
+                    NumeroConvenio = cm.numeroconvenio
+                })
+                .ToListAsync();
 
             if(convenios == null || convenios.Count == 0) return new List<ComboBoxConvenioMarcoDto>();
 
             return convenios;
+        }
+
+        public async Task<PaginatedResult<List<ComboBoxConvenioMarcoDto>>> GetOpcionesPaginadas(
+            int pagina,
+            int cantidad,
+            string? busqueda = null)
+        {
+            pagina = Math.Max(1, pagina);
+            cantidad = Math.Clamp(cantidad, 1, 50);
+
+            var query = _Context.ConveniosMarcos.AsNoTracking();
+            var term = busqueda?.Trim().ToLowerInvariant();
+            if (!string.IsNullOrWhiteSpace(term))
+            {
+                query = query.Where(cm =>
+                    cm.Titulo.ToLower().Contains(term) ||
+                    (cm.numeroconvenio != null && cm.numeroconvenio.ToLower().Contains(term)));
+            }
+
+            var totalItems = await query.CountAsync();
+            pagina = Math.Min(pagina, Math.Max(1, (int)Math.Ceiling(totalItems / (double)cantidad)));
+            var convenios = await query
+                .OrderBy(cm => cm.Titulo)
+                .ThenBy(cm => cm.Id)
+                .Skip((pagina - 1) * cantidad)
+                .Take(cantidad)
+                .Select(cm => new ComboBoxConvenioMarcoDto
+                {
+                    Id = cm.Id,
+                    Titulo = cm.Titulo,
+                    NumeroConvenio = cm.numeroconvenio
+                })
+                .ToListAsync();
+
+            return PaginatedResult<List<ComboBoxConvenioMarcoDto>>.ExitoPaginado(
+                convenios,
+                totalItems,
+                pagina,
+                cantidad);
+        }
+
+        public async Task<ComboBoxConvenioMarcoDto?> GetOpcion(int id)
+        {
+            return await _Context.ConveniosMarcos
+                .AsNoTracking()
+                .Where(cm => cm.Id == id)
+                .Select(cm => new ComboBoxConvenioMarcoDto
+                {
+                    Id = cm.Id,
+                    Titulo = cm.Titulo,
+                    NumeroConvenio = cm.numeroconvenio
+                })
+                .FirstOrDefaultAsync();
         }
 
         public async Task<ConvenioMarco?> GetByidWithConvEspecifico(int id)

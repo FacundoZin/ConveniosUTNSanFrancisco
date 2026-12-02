@@ -295,11 +295,18 @@
               </div>
 
               <div v-if="!cargarNuevaEmpresa" class="col-md-6">
-                <label class="form-label">Seleccionar Empresa <span class="text-danger">*</span></label>
+                <label class="form-label" for="empresa-select-carga-especifico">
+                  Seleccionar Empresa <span class="text-danger">*</span>
+                </label>
                 <SearchableSelect
+                  id="empresa-select-carga-especifico"
                   v-model="empresaForm.id"
-                  :options="empresaOptions"
+                  :load-options="loadEmpresaSelectOptions"
+                  :selected-option="empresaInicialOption"
                   placeholder="Buscar o seleccionar empresa..."
+                  search-label="Buscar empresa"
+                  empty-message="Todavía no hay empresas disponibles."
+                  :page-size="8"
                   :is-invalid="Boolean(getFieldError('empresa'))"
                   :aria-invalid="Boolean(getFieldError('empresa'))"
                   :aria-describedby="getFieldError('empresa') ? 'empresa-error' : undefined"
@@ -373,7 +380,7 @@
             <!-- SECCIÓN: Convenio Marco -->
             <div v-if="!props.embedded" class="p-4 bg-light border rounded mb-4">
               <h4 class="text-primary mb-3">Vincular Convenio Marco</h4>
-              <VincularConvMarco :request="ConvenioEspecificoRequest" />
+              <VincularConvMarco v-model="ConvenioEspecificoRequest.idConvenioMarco" />
             </div>
 
             <hr v-if="!props.embedded" class="my-4" />
@@ -480,6 +487,7 @@ import InvolucradosCard from '@/modules/involucrados/components/InvolucradosCard
 import InvolucradosExistentesSelector from '@/modules/involucrados/components/InvolucradosExistentesSelector.vue'
 import VincularConvMarco from '@/modules/convenios/components/VincularConvMarco.vue'
 import SearchableSelect from '@/modules/shared/components/SearchableSelect.vue'
+import { loadEmpresaSelectOptions } from '@/modules/empresas/composables/empresaSelectOptions'
 import { useCreateConvEspComposable } from '@/modules/convenios/composables/CreateConvEspComposable'
 import type { InsertInvolucradosDto } from '@/Types/Involucrados/InsertInvolucrados'
 import { computed, ref } from 'vue'
@@ -493,10 +501,12 @@ const props = withDefaults(
   defineProps<{
     embedded?: boolean
     empresaIdInicial?: number | null
+    empresaInicialNombre?: string | null
   }>(),
   {
     embedded: false,
     empresaIdInicial: null,
+    empresaInicialNombre: null,
   },
 )
 
@@ -603,7 +613,6 @@ const {
   IsLoading,
   ConvenioEspecificoRequest,
   errorMensaje,
-  empresas,
   Carreras,
   cargarNuevaEmpresa,
   ConvenioCreado,
@@ -639,12 +648,11 @@ const selectedCareerNames = computed(() => {
     .filter((name): name is string => Boolean(name))
 })
 
-const empresaOptions = computed(() => {
-  return empresas.value.map((e) => ({
-    id: e.idEmpresa,
-    label: e.nombreEmpresa,
-  }))
-})
+const empresaInicialOption = computed(() =>
+  props.empresaIdInicial != null && props.empresaInicialNombre
+    ? { id: props.empresaIdInicial, label: props.empresaInicialNombre }
+    : null,
+)
 
 const agregarInvolucrado = (nuevo: InsertInvolucradosDto) => {
   const dup = involucradosForm.value.some(

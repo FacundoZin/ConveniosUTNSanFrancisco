@@ -160,7 +160,7 @@
         </div>
 
         <div v-else>
-          <VincularConvMarco :request="UpdateConvEspRequest" />
+          <VincularConvMarco v-model="UpdateConvEspRequest.idMarcoVinculado" />
         </div>
       </div>
 
@@ -191,11 +191,17 @@
 
           <!-- Empresa existente -->
           <div v-if="!cargarNuevaEmpresa" class="col-md-6">
-            <label class="form-label">Seleccionar Empresa <span class="text-danger">*</span></label>
+            <label class="form-label" for="empresa-select-editar-especifico">
+              Seleccionar Empresa <span class="text-danger">*</span>
+            </label>
             <SearchableSelect
+              id="empresa-select-editar-especifico"
               v-model="empresaForm.id"
-              :options="empresaOptions"
+              :load-options="loadEmpresaSelectOptions"
               placeholder="Buscar o seleccionar empresa..."
+              search-label="Buscar empresa"
+              empty-message="Todavía no hay empresas disponibles."
+              :page-size="8"
             />
           </div>
 
@@ -320,6 +326,7 @@ import InvolucradosExistentesSelector from '@/modules/involucrados/components/In
 import InvolucradosExistingCard from '@/modules/involucrados/components/InvolucradosExistingCard.vue'
 import VincularConvMarco from '@/modules/convenios/components/VincularConvMarco.vue'
 import SearchableSelect from '@/modules/shared/components/SearchableSelect.vue'
+import { loadEmpresaSelectOptions } from '@/modules/empresas/composables/empresaSelectOptions'
 import { UseUpdateConvEspComposable } from '@/modules/convenios/composables/UpdateConvEspComposable'
 import type { InsertInvolucradosDto } from '@/Types/Involucrados/InsertInvolucrados'
 import { computed, ref } from 'vue'
@@ -337,7 +344,6 @@ const {
   InfoConvenioEspecificoCompleta,
   UpdateConvEspRequest,
   errorMensaje,
-  empresas,
   Carreras,
   cargarNuevaEmpresa,
   ConvenioCreado,
@@ -362,13 +368,6 @@ const fechaFinMinima = computed(() =>
 const dateErrors = computed(() =>
   getEspecificoDateErrors(fechaFirma.value, fechaInicioActividades.value, fechaFin.value),
 )
-
-const empresaOptions = computed(() => {
-  return empresas.value.map((e) => ({
-    id: e.idEmpresa,
-    label: e.nombreEmpresa,
-  }))
-})
 
 const handleActualizarEmpresa = async () => {
   if (UpdateConvEspRequest.value.updateConvenioDto.id) {

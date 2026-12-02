@@ -1,5 +1,6 @@
 import axios from 'axios'
 import type { Result } from '@/Common/Result'
+import type { PaginatedResult } from '@/Common/PaginatedResult'
 import type { IConvenioQueryObject } from '@/Types/Filters'
 import type { CantidadConveniosDto } from '@/Types/Convenios/CantidadConveniosDto'
 import type { 
@@ -206,6 +207,28 @@ export default class ConvenioService {
   static async GetAllConveniosMarcos(): Promise<Result<ComboBoxConvenioMarcoDto[]>> {
     try {
       const response = await axios.get(`${API_URL}/ConveniosMarcos`)
+      return { isSuccess: true, value: response.data, status: response.status }
+    } catch (Ex: any) {
+      return { isSuccess: false, error: { message: getErrorMessage(Ex), status: Ex.response?.status } }
+    }
+  }
+
+  static async GetConveniosMarcosPaginado(
+    pagina: number = 1,
+    cantidad: number = 10,
+    busqueda = '',
+  ): Promise<PaginatedResult<ComboBoxConvenioMarcoDto[]>> {
+    const response = await axios.get(`${API_URL}/ConveniosMarcos/opciones`, {
+      params: { pagina, cantidad, busqueda },
+    })
+    return response.data
+  }
+
+  static async GetOpcionConvenioMarco(
+    id: number,
+  ): Promise<Result<ComboBoxConvenioMarcoDto | null>> {
+    try {
+      const response = await axios.get(`${API_URL}/ConveniosMarcos/opciones/${id}`)
       return { isSuccess: true, value: response.data, status: response.status }
     } catch (Ex: any) {
       return { isSuccess: false, error: { message: getErrorMessage(Ex), status: Ex.response?.status } }

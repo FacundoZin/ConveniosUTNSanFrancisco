@@ -273,5 +273,45 @@ namespace APIconvenios.Services
             }
             
         }
+
+        public async Task<Result<PaginatedResult<List<ComboBoxConvenioMarcoDto>>>> GetConveniosMarcosPaginado(
+            int pagina,
+            int cantidad,
+            string? busqueda = null)
+        {
+            try
+            {
+                var convenios = await _UnitOfWork._ConvenioMarcoReadRepository.GetOpcionesPaginadas(
+                    pagina,
+                    cantidad,
+                    busqueda);
+
+                return Result<PaginatedResult<List<ComboBoxConvenioMarcoDto>>>.Exito(convenios);
+            }
+            catch (Exception)
+            {
+                return Result<PaginatedResult<List<ComboBoxConvenioMarcoDto>>>.Error(
+                    "Ocurrió un error al buscar convenios marco.",
+                    500);
+            }
+        }
+
+        public async Task<Result<ComboBoxConvenioMarcoDto?>> GetOpcionConvenioMarco(int id)
+        {
+            try
+            {
+                var convenio = await _UnitOfWork._ConvenioMarcoReadRepository.GetOpcion(id);
+                if (convenio == null)
+                    return Result<ComboBoxConvenioMarcoDto?>.Error("No se encontró el convenio marco.", 404);
+
+                return Result<ComboBoxConvenioMarcoDto?>.Exito(convenio);
+            }
+            catch (Exception)
+            {
+                return Result<ComboBoxConvenioMarcoDto?>.Error(
+                    "Ocurrió un error al obtener el convenio marco.",
+                    500);
+            }
+        }
     }
 }

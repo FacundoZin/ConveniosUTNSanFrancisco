@@ -8,6 +8,11 @@ namespace APIconvenios.Interfaces.Repositorio
     public interface IConvenioMarcoReadRepository
     {
         Task<List<ComboBoxConvenioMarcoDto>> GetAllWithoutTracking();
+        Task<PaginatedResult<List<ComboBoxConvenioMarcoDto>>> GetOpcionesPaginadas(
+            int pagina,
+            int cantidad,
+            string? busqueda = null);
+        Task<ComboBoxConvenioMarcoDto?> GetOpcion(int id);
         Task<InfoConvenioMarcoDto?> GetConvenioMarcosCompleto(int id);
         Task<Result<object?>> TitleConvenioExist(string Title);
         Task<Result<object?>> TitleConvenioExistForUpdate(string title, int id);

@@ -209,6 +209,7 @@
             <CargaConvEspecificoView
               embedded
               :empresa-id-inicial="Convenio.empresa?.id ?? null"
+              :empresa-inicial-nombre="Convenio.empresa?.nombre_Empresa ?? null"
               @created="onConvenioEspecificoCreado"
               @close="showCreateSpecificModal = false"
             />

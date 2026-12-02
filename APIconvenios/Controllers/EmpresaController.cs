@@ -18,9 +18,12 @@ namespace APIconvenios.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> ListarEmpresasPaginado([FromQuery] int pagina = 1, [FromQuery] int cantidad = 10)
+        public async Task<IActionResult> ListarEmpresasPaginado(
+            [FromQuery] int pagina = 1,
+            [FromQuery] int cantidad = 10,
+            [FromQuery] string? busqueda = null)
         {
-            var result = await _empresaService.ListarEmpresasPaginado(pagina, cantidad);
+            var result = await _empresaService.ListarEmpresasPaginado(pagina, cantidad, busqueda);
             return Ok(result);
         }
 

@@ -1,4 +1,3 @@
-import EmpresaService from '@/modules/empresas/services/EmpresaService';
 import ConvenioService from '@/modules/convenios/services/ConvenioService'
 import { areasList, type Area } from '@/Types/AreasInvolucradas/AreasInvolucradas'
 import {
@@ -6,7 +5,6 @@ import {
   type UpdateConvenioEspecificoRequestDto,
 } from '@/Types/ConvenioEspecifico/UpdateConvenioEspecifico'
 
-import type { ComboBoxEmpresasDto } from '@/Types/Empresa/ComboBoxEmpresaDto'
 import type { InsertEmpresaDto } from '@/Types/Empresa/InsertEmpresa'
 import type { InsertInvolucradosDto } from '@/Types/Involucrados/InsertInvolucrados'
 import type { ConvenioCreated, InfoConvenioEspecificoDto } from '@/Types/ViewModels/ViewModels'
@@ -20,7 +18,6 @@ interface CreateConvenioEspecificoComposable {
   InfoConvenioEspecificoCompleta: Ref<InfoConvenioEspecificoDto | null>
   UpdateConvEspRequest: Ref<UpdateConvenioEspecificoRequestDto>
   errorMensaje: Ref<string | null>
-  empresas: Ref<ComboBoxEmpresasDto[]>
   Carreras: Area[]
   cargarNuevaEmpresa: Ref<boolean>
   ConvenioCreado: Ref<ConvenioCreated | null>
@@ -37,7 +34,6 @@ export function UseUpdateConvEspComposable(): CreateConvenioEspecificoComposable
   )
   const InfoConvenioEspecificoCompleta = ref<InfoConvenioEspecificoDto | null>(null)
   const errorMensaje = ref<string | null>(null)
-  const empresas = ref<ComboBoxEmpresasDto[]>([])
   const cargarNuevaEmpresa = ref(false)
   const ConvenioCreado = ref<ConvenioCreated | null>(null)
   const Carreras: Area[] = areasList
@@ -66,15 +62,6 @@ export function UseUpdateConvEspComposable(): CreateConvenioEspecificoComposable
       }
     },
   })
-
-  const getEmpresas = async () => {
-    try {
-      const response = await EmpresaService.GetEmpresas()
-      if (response) empresas.value = response
-    } catch (err) {
-      console.error('Error al obtener empresas', err)
-    }
-  }
 
   const submitForm = async (): Promise<boolean> => {
     IsLoading.value = true
@@ -141,7 +128,6 @@ export function UseUpdateConvEspComposable(): CreateConvenioEspecificoComposable
     IsLoading.value = true
     const id = parseInt(Array.isArray(route.params.id) ? route.params.id[0] : route.params.id)
     const infoConvenioEspecificoCompleta = await GetInfoConvenioEspecifico(id)
-    await getEmpresas()
 
     UpdateConvEspRequest.value.updateConvenioDto.id = id
     UpdateConvEspRequest.value.updateConvenioDto.numeroConvenio =
@@ -177,7 +163,6 @@ export function UseUpdateConvEspComposable(): CreateConvenioEspecificoComposable
     UpdateConvEspRequest,
     InfoConvenioEspecificoCompleta,
     errorMensaje,
-    empresas,
     Carreras,
     cargarNuevaEmpresa,
     ConvenioCreado,

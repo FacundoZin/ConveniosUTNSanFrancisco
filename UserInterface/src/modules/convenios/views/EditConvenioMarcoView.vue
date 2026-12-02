@@ -179,11 +179,17 @@
 
           <!-- Empresa existente -->
           <div v-if="!cargarNuevaEmpresa" class="col-md-6">
-            <label class="form-label">Seleccionar Empresa <span class="text-danger">*</span></label>
+            <label class="form-label" for="empresa-select-editar-marco">
+              Seleccionar Empresa <span class="text-danger">*</span>
+            </label>
             <SearchableSelect
+              id="empresa-select-editar-marco"
               v-model="selectedEmpresaId"
-              :options="empresaOptions"
+              :load-options="loadEmpresaSelectOptions"
               placeholder="Buscar o seleccionar empresa..."
+              search-label="Buscar empresa"
+              empty-message="Todavía no hay empresas disponibles."
+              :page-size="8"
             />
           </div>
 
@@ -276,6 +282,7 @@ import { useUpdateConvMarcoComposable } from '@/modules/convenios/composables/Up
 import { useAppToast } from '@/Services/toastService'
 import { computed, ref } from 'vue'
 import { getMarcoDateErrors } from '@/modules/convenios/composables/dateValidation'
+import { loadEmpresaSelectOptions } from '@/modules/empresas/composables/empresaSelectOptions'
 
 const toast = useAppToast()
 const empresaError = ref(false)
@@ -285,7 +292,6 @@ const {
   IsLoading,
   errorMensaje,
   cargarNuevaEmpresa,
-  empresas,
   empresaForm,
   selectedEmpresaId,
   DesvincularConvenioEspecificos,
@@ -301,13 +307,6 @@ const dateErrors = computed(() =>
     ConvenioMarcoRequest.value.updateConvenioMarcoDto.fechaFin,
   ),
 )
-
-const empresaOptions = computed(() => {
-  return empresas.value.map((e) => ({
-    id: e.idEmpresa,
-    label: e.nombreEmpresa,
-  }))
-})
 
 const handleActualizarEmpresa = async () => {
   if (ConvenioMarcoRequest.value.updateConvenioMarcoDto.id) {

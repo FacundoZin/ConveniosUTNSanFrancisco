@@ -16,13 +16,27 @@ namespace APIconvenios.Services
             _UnitOfWork = unitOfWork;
         }
 
-        public async Task<PaginatedResult<List<ComboBoxEmpresasDto>>> ListarEmpresasPaginado(int pagina, int cantidad)
+        public async Task<PaginatedResult<List<ComboBoxEmpresasDto>>> ListarEmpresasPaginado(
+            int pagina,
+            int cantidad,
+            string? busqueda = null)
         {
+            pagina = Math.Max(1, pagina);
+            cantidad = Math.Clamp(cantidad, 1, 50);
+
             var query = _UnitOfWork._EmpresaRepository.GetAllAsQueryable();
-            
+            var term = busqueda?.Trim().ToLowerInvariant();
+            if (!string.IsNullOrWhiteSpace(term))
+            {
+                query = query.Where(e => e.Nombre.ToLower().Contains(term));
+            }
+
             var totalItems = await query.CountAsync();
-            
+            pagina = Math.Min(pagina, Math.Max(1, (int)Math.Ceiling(totalItems / (double)cantidad)));
+
             var empresas = await query
+                .OrderBy(e => e.Nombre)
+                .ThenBy(e => e.Id)
                 .Skip((pagina - 1) * cantidad)
                 .Take(cantidad)
                 .Select(e => new ComboBoxEmpresasDto

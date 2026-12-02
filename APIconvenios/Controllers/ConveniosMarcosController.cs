@@ -32,6 +32,29 @@ namespace APIconvenios.Controllers
             return Ok(result.Data);
         }
 
+        [HttpGet("opciones")]
+        public async Task<IActionResult> GetConveniosMarcosPaginado(
+            [FromQuery] int pagina = 1,
+            [FromQuery] int cantidad = 10,
+            [FromQuery] string? busqueda = null)
+        {
+            var result = await _ConvenioService.GetConveniosMarcosPaginado(pagina, cantidad, busqueda);
+            if (!result.Exit)
+                return StatusCode(result.Errorcode, result.Errormessage);
+
+            return Ok(result.Data);
+        }
+
+        [HttpGet("opciones/{id:int}")]
+        public async Task<IActionResult> GetOpcionConvenioMarco([FromRoute] int id)
+        {
+            var result = await _ConvenioService.GetOpcionConvenioMarco(id);
+            if (!result.Exit)
+                return StatusCode(result.Errorcode, result.Errormessage);
+
+            return Ok(result.Data);
+        }
+
         [HttpGet("{id:int}")]
         public async Task<IActionResult> VerConvenioMarcoCompleto([FromRoute] int id)
         {

@@ -1,13 +1,11 @@
-import EmpresaService from '@/modules/empresas/services/EmpresaService';
 import router from '@/router'
 import ConvenioService from '@/modules/convenios/services/ConvenioService'
 import {
   UpdateRequestConvMarc,
   type UpdateConvenioMarcoRequetsDto,
 } from '@/Types/ConvenioMarco/UpdateConvenioMarco'
-import type { ComboBoxEmpresasDto } from '@/Types/Empresa/ComboBoxEmpresaDto'
 import type { InsertEmpresaDto } from '@/Types/Empresa/InsertEmpresa'
-import type { ConvenioCreated, InfoConvenioMarcoDto } from '@/Types/ViewModels/ViewModels'
+import type { InfoConvenioMarcoDto } from '@/Types/ViewModels/ViewModels'
 import { isAxiosError } from 'axios'
 import { getErrorMessage } from '@/Services/apiBaseService'
 import { computed, onMounted, ref, watch, type Ref } from 'vue'
@@ -17,7 +15,6 @@ interface CreateConvenioMarcoComposable {
   infoConvenioMarcoCompleta: Ref<InfoConvenioMarcoDto | null>
   ConvenioMarcoRequest: Ref<UpdateConvenioMarcoRequetsDto>
   errorMensaje: Ref<string | null>
-  empresas: Ref<ComboBoxEmpresasDto[]>
   cargarNuevaEmpresa: Ref<boolean>
   empresaForm: Ref<InsertEmpresaDto>
   selectedEmpresaId: Ref<number | null>
@@ -34,7 +31,6 @@ export function useUpdateConvMarcoComposable(): CreateConvenioMarcoComposable {
   const infoConvenioMarcoCompleta = ref<InfoConvenioMarcoDto | null>(null)
   const ConvenioMarcoRequest = ref<UpdateConvenioMarcoRequetsDto>(UpdateRequestConvMarc())
   const errorMensaje = ref<string | null>(null)
-  const empresas = ref<ComboBoxEmpresasDto[]>([])
   const cargarNuevaEmpresa = ref(false)
   const selectedEmpresaId = ref<number | null>(null)
   const IsLoading = ref(false)
@@ -83,15 +79,6 @@ export function useUpdateConvMarcoComposable(): CreateConvenioMarcoComposable {
         infoConvenioMarcoCompleta.value.conveniosEspecificos.filter(
           (convenio) => convenio.id !== id,
         )
-    }
-  }
-
-  const getEmpresas = async () => {
-    try {
-      const response = await EmpresaService.GetEmpresas()
-      if (response) empresas.value = response
-    } catch (err) {
-      console.error('Error al obtener empresas', err)
     }
   }
 
@@ -146,7 +133,6 @@ export function useUpdateConvMarcoComposable(): CreateConvenioMarcoComposable {
     IsLoading.value = true
     const id = parseInt(Array.isArray(route.params.id) ? route.params.id[0] : route.params.id)
     const InfoConvenioMarcoCompleta = await getInfoConvenio(id)
-    await getEmpresas()
     ConvenioMarcoRequest.value.updateConvenioMarcoDto.id = id
     ConvenioMarcoRequest.value.updateConvenioMarcoDto.numeroConvenio =
       InfoConvenioMarcoCompleta?.numeroconvenio || null
@@ -211,7 +197,6 @@ export function useUpdateConvMarcoComposable(): CreateConvenioMarcoComposable {
     infoConvenioMarcoCompleta,
     ConvenioMarcoRequest,
     errorMensaje,
-    empresas,
     cargarNuevaEmpresa,
     empresaForm,
     selectedEmpresaId,

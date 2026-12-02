@@ -13,9 +13,13 @@ export default class EmpresaService {
   /**
    * Obtiene una lista paginada de empresas.
    */
-  static async GetEmpresasPaginado(pagina: number = 1, cantidad: number = 12): Promise<PaginatedResult<ComboBoxEmpresasDto[]>> {
+  static async GetEmpresasPaginado(
+    pagina: number = 1,
+    cantidad: number = 12,
+    busqueda = '',
+  ): Promise<PaginatedResult<ComboBoxEmpresasDto[]>> {
     const response = await axios.get(`${API_URL}/Empresa`, {
-      params: { pagina, cantidad }
+      params: { pagina, cantidad, busqueda }
     })
     return response.data
   }

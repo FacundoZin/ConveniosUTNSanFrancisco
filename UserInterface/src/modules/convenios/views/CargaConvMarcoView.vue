@@ -158,11 +158,17 @@
 
         <!-- Empresa existente -->
         <div v-if="!cargarNuevaEmpresa" class="col-md-6">
-          <label class="form-label">Seleccionar Empresa <span class="text-danger">*</span></label>
+          <label class="form-label" for="empresa-select-carga-marco">
+            Seleccionar Empresa <span class="text-danger">*</span>
+          </label>
           <SearchableSelect
+            id="empresa-select-carga-marco"
             v-model="selectedEmpresaId"
-            :options="empresaOptions"
+            :load-options="loadEmpresaSelectOptions"
             placeholder="Buscar o seleccionar empresa..."
+            search-label="Buscar empresa"
+            empty-message="Todavía no hay empresas disponibles."
+            :page-size="8"
           />
         </div>
 
@@ -224,6 +230,7 @@
 import VincularConvEspecifico from '@/modules/convenios/components/VincularConvEspecifico.vue'
 import SearchableSelect from '@/modules/shared/components/SearchableSelect.vue'
 import { useCreateConvMarcoComposable } from '@/modules/convenios/composables/CreateConvMarcoComposable'
+import { loadEmpresaSelectOptions } from '@/modules/empresas/composables/empresaSelectOptions'
 import { computed, ref, toRefs } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppToast } from '@/Services/toastService'
@@ -244,19 +251,11 @@ const {
   IsLoading,
   ConvenioMarcoRequest,
   errorMensaje,
-  empresas,
   cargarNuevaEmpresa,
   ConvenioCreado,
   empresaForm,
   selectedEmpresaId
 } = toRefs(convMarcoState)
-
-const empresaOptions = computed(() => {
-  return empresas.value.map((e) => ({
-    id: e.idEmpresa,
-    label: e.nombreEmpresa,
-  }))
-})
 
 const { submitForm: submitFormLogic, resetForm } = convMarcoState
 

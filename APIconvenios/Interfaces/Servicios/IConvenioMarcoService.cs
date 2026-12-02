@@ -8,6 +8,11 @@ namespace APIconvenios.Interfaces.Servicios
     public interface IConvenioMarcoService
     {
         Task<Result<List<ComboBoxConvenioMarcoDto>>> GetAllConveniosMarcos();
+        Task<Result<PaginatedResult<List<ComboBoxConvenioMarcoDto>>>> GetConveniosMarcosPaginado(
+            int pagina,
+            int cantidad,
+            string? busqueda = null);
+        Task<Result<ComboBoxConvenioMarcoDto?>> GetOpcionConvenioMarco(int id);
         Task<Result<InfoConvenioMarcoDto?>> ObtenerConvenioMarcoCompleto(int id);
         Task<Result<bool>> BorrarConvenioMarco(int id);
         Task<Result<bool>> ActualizarConvenioMarco(UpdateConvenioMarcoRequetsDto requetsDto);

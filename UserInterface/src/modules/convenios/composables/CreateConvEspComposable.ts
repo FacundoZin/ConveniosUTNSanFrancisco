@@ -1,4 +1,3 @@
-import EmpresaService from '@/modules/empresas/services/EmpresaService';
 import ConvenioService from '@/modules/convenios/services/ConvenioService'
 import { areasList, type Area } from '@/Types/AreasInvolucradas/AreasInvolucradas'
 import {
@@ -6,7 +5,6 @@ import {
   type CargarConvenioEspecificoRequestDto,
 } from '@/Types/ConvenioEspecifico/CreateConvenioEspecifico'
 
-import type { ComboBoxEmpresasDto } from '@/Types/Empresa/ComboBoxEmpresaDto'
 import type { InsertEmpresaDto } from '@/Types/Empresa/InsertEmpresa'
 import type { InsertInvolucradosDto } from '@/Types/Involucrados/InsertInvolucrados'
 import type { ConvenioCreated } from '@/Types/ViewModels/ViewModels'
@@ -19,13 +17,11 @@ interface CreateConvenioEspecificoComposable {
   IsLoading: Ref<boolean>
   ConvenioEspecificoRequest: Ref<CargarConvenioEspecificoRequestDto>
   errorMensaje: Ref<string | null>
-  empresas: Ref<ComboBoxEmpresasDto[]>
   Carreras: Area[]
   cargarNuevaEmpresa: Ref<boolean>
   ConvenioCreado: Ref<ConvenioCreated | null>
   empresaForm: Ref<InsertEmpresaDto>
   involucradosForm: Ref<InsertInvolucradosDto[]>
-  getEmpresas: () => Promise<void>
   submitForm: () => Promise<ConvenioCreated | null>
   resetForm: () => void
 }
@@ -48,7 +44,6 @@ export function useCreateConvEspComposable(
     }
   }
   const errorMensaje = ref<string | null>(null)
-  const empresas = ref<ComboBoxEmpresasDto[]>([])
   const cargarNuevaEmpresa = ref(false)
   const ConvenioCreado = ref<ConvenioCreated | null>(null)
   const Carreras: Area[] = areasList
@@ -90,15 +85,6 @@ export function useCreateConvEspComposable(
     },
     { deep: true },
   )
-
-  const getEmpresas = async () => {
-    try {
-      const response = await EmpresaService.GetEmpresas()
-      if (response) empresas.value = response
-    } catch (err) {
-      console.error('Error al obtener empresas', err)
-    }
-  }
 
   const submitForm = async (): Promise<ConvenioCreated | null> => {
     IsLoading.value = true
@@ -143,7 +129,6 @@ export function useCreateConvEspComposable(
   onMounted(async () => {
     IsLoading.value = true
     initMarcoFromRoute()
-    await getEmpresas()
     if (empresaIdInicial != null) {
       empresaForm.value.id = empresaIdInicial
     }
@@ -164,13 +149,11 @@ export function useCreateConvEspComposable(
     IsLoading,
     ConvenioEspecificoRequest,
     errorMensaje,
-    empresas,
     Carreras,
     cargarNuevaEmpresa,
     ConvenioCreado,
     empresaForm,
     involucradosForm,
-    getEmpresas,
     submitForm,
     resetForm,
   }

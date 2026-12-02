@@ -312,6 +312,10 @@ const handleVerConvenios = (id: number) => {
   margin: 0;
 }
 
+.area-indicator-item.bi::before {
+  vertical-align: 0;
+}
+
 .count-value-stage {
   display: grid;
   min-height: 1.5rem;
