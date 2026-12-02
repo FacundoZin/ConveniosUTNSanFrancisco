@@ -1,15 +1,15 @@
-using APIconvenios.Background;
-using APIconvenios.Common.Enums;
-using APIconvenios.Data;
-using APIconvenios.Helpers.JsonConverters;
-using APIconvenios.Helpers.Logger;
-using APIconvenios.Interfaces.Repositorio;
-using APIconvenios.Interfaces.Servicios;
-using APIconvenios.Middlewares;
-using APIconvenios.Models;
-using APIconvenios.Repositorio;
-using APIconvenios.Services;
-using APIconvenios.UnitOfWork;
+using APIconvenios.Infrastructure.Background;
+using APIconvenios.Domain.Enums;
+using APIconvenios.Infrastructure.Persistence.Data;
+using APIconvenios.Presentation.Serialization.JsonConverters;
+using APIconvenios.Infrastructure.Logging;
+using APIconvenios.Application.Abstractions.Persistence;
+using APIconvenios.Application.Abstractions.Services;
+using APIconvenios.Presentation.Middlewares;
+using APIconvenios.Domain.Entities;
+using APIconvenios.Infrastructure.Persistence.Repositories;
+using APIconvenios.Application.Services;
+using APIconvenios.Infrastructure.Persistence.UnitOfWork;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
@@ -126,6 +126,7 @@ builder.Services.AddScoped<IValidateConveniosService, ValidateConveniosService>(
 builder.Services.AddScoped<IEmpresaService, EmpresaService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUsuarioService, UsuarioService>();
+builder.Services.AddScoped<IInvolucradosService, InvolucradosService>();
 
 
 builder.Services.AddScoped<_UnitOfWork>();
@@ -138,6 +139,7 @@ builder.Services.AddScoped<ICarreraRepository, CarrerasRepository>();
 builder.Services.AddScoped<IEmpresaRepository, EmpresaRepository>();
 builder.Services.AddScoped<IInvolucradosRepository, InvolucradosRepository>();
 builder.Services.AddScoped<IArchivosRepository, ArchivosRepository>();
+builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddSingleton<ILogger>(new FileLogger(LogPath));
 
 // Registro del hosted service
@@ -304,6 +306,7 @@ using (var scope = app.Services.CreateScope())
 }
 
 // Configure the HTTP request pipeline.
+app.UseMiddleware<GlobalExceptionHandler>();
 app.UseForwardedHeaders();
 
 var enableSwagger = app.Environment.IsDevelopment() ||
@@ -316,7 +319,6 @@ if (enableSwagger)
 }
 
 app.UseCors("MiPolicyElectron");
-app.UseMiddleware<GlobalExceptionHandler>();
 //app.UseHttpsRedirection();
 
 app.UseAuthentication();
