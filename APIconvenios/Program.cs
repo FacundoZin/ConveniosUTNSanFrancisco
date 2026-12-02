@@ -85,6 +85,13 @@ var LogPath = Path.Combine(
 );*/
 
 var configuredDataDir = builder.Configuration["Storage:DataDir"];
+var configuredDocumentsPath = builder.Configuration["Storage:DocumentsPath"];
+var documentsPath = !string.IsNullOrWhiteSpace(configuredDocumentsPath)
+    ? configuredDocumentsPath
+    : !string.IsNullOrWhiteSpace(configuredDataDir)
+        ? Path.Combine(configuredDataDir, "documents")
+        : @"C:\conveniosdocuments\";
+
 string baseDataDir;
 string LogPath;
 if (!string.IsNullOrWhiteSpace(configuredDataDir))
@@ -284,7 +291,7 @@ using (var scope = app.Services.CreateScope())
     // 👉 Lógica de Seeding por consola o al iniciar en entornos de prueba
     if (args.Contains("--seed"))
     {
-        DbSeeder.Seed(dbContext);
+        DbSeeder.Seed(dbContext, documentsPath);
         Console.WriteLine("Seeding finalizado. Saliendo...");
         return;
     }
@@ -292,7 +299,7 @@ using (var scope = app.Services.CreateScope())
     if (string.Equals(Environment.GetEnvironmentVariable("SEED_ON_STARTUP"), "true", StringComparison.OrdinalIgnoreCase) &&
         !dbContext.Empresas.Any())
     {
-        DbSeeder.Seed(dbContext);
+        DbSeeder.Seed(dbContext, documentsPath);
     }
 }
 
