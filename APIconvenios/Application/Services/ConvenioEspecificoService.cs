@@ -167,10 +167,14 @@ namespace APIconvenios.Application.Services
             if (convenio.Estado != EstadoConvenio.Finalizado)
                 return Result<bool>.Error("Solo se pueden reactivar convenios finalizados.", 409);
 
-            var errorFechas = ValidacionFechasConvenio.ValidarConvenioEspecifico(
+            var fechaActual = DateOnly.FromDateTime(DateTime.Now);
+            var errorFechas = ValidacionFechasConvenio.ValidarReactivacionConvenioEspecifico(
                 dto.FechaFirmaConvenio,
                 dto.FechaInicioActividades,
-                dto.FechaFinConvenio);
+                dto.FechaFinConvenio,
+                convenio.FechaFirmaConvenio,
+                convenio.FechaInicioActividades,
+                fechaActual);
             if (errorFechas != null)
                 return Result<bool>.Error(errorFechas, 400);
 
@@ -179,7 +183,7 @@ namespace APIconvenios.Application.Services
             convenio.FechaFinConvenio = dto.FechaFinConvenio;
             convenio.Estado = ValidacionFechasConvenio.DeterminarEstado(
                 dto.FechaFirmaConvenio!.Value,
-                DateOnly.FromDateTime(DateTime.Now));
+                fechaActual);
 
             _UnitOfWork._ConvenioEspecificoRepository.ModificarConvenioEspecifico(convenio);
             var rowsAffected = await _UnitOfWork.Save();

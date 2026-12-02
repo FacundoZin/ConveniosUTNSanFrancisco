@@ -38,6 +38,7 @@
                   v-model="fechas.fechaFirmaConvenio"
                   type="date"
                   class="form-control"
+                  :min="fechaFirmaMinima || undefined"
                   :max="fechas.fechaFin || undefined"
                   :class="{ 'is-invalid': errores.fechaFirma }"
                   aria-describedby="reactivacionFechaFirmaError"
@@ -61,7 +62,7 @@
                   v-model="fechas.fechaInicioActividades"
                   type="date"
                   class="form-control"
-                  :min="fechas.fechaFirmaConvenio || undefined"
+                  :min="fechaInicioMinima || undefined"
                   :max="fechas.fechaFin || undefined"
                   :class="{ 'is-invalid': errores.fechaInicioActividades }"
                   aria-describedby="reactivacionFechaInicioError"
@@ -170,24 +171,81 @@ watch(
 )
 
 const fechaFinMinima = computed(() =>
-  fechas.fechaFirmaConvenio > fechas.fechaInicioActividades
-    ? fechas.fechaFirmaConvenio
-    : fechas.fechaInicioActividades,
+  maxDate(
+    nextDate(today),
+    fechas.fechaFirmaConvenio,
+    fechas.fechaInicioActividades,
+  ),
 )
+
+const formatDateInput = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(
+    date.getDate(),
+  ).padStart(2, '0')}`
+const today = formatDateInput(new Date())
+const fechaFirmaMinima = computed(() =>
+  props.fechaFirmaConvenio ? nextDate(props.fechaFirmaConvenio) : '',
+)
+const fechaInicioMinima = computed(() =>
+  maxDate(
+    props.fechaInicioActividades ? nextDate(props.fechaInicioActividades) : '',
+    fechas.fechaFirmaConvenio,
+  ),
+)
+
+const nextDate = (value: string) => {
+  const date = new Date(`${value}T00:00:00`)
+  date.setDate(date.getDate() + 1)
+  return formatDateInput(date)
+}
+
+const maxDate = (...values: string[]) => values.filter(Boolean).sort().reverse()[0] ?? ''
 
 const errores = computed(() => {
   if (props.tipo === 'marco') {
+    const dateErrors = getMarcoDateErrors(fechas.fechaFirmaConvenio, fechas.fechaFin)
     return {
-      ...getMarcoDateErrors(fechas.fechaFirmaConvenio, fechas.fechaFin),
+      ...dateErrors,
+      fechaFirma:
+        dateErrors.fechaFirma ||
+        (props.fechaFirmaConvenio &&
+        fechas.fechaFirmaConvenio <= props.fechaFirmaConvenio
+          ? 'La nueva fecha de firma debe ser posterior a la fecha de firma anterior.'
+          : ''),
+      fechaFin:
+        dateErrors.fechaFin ||
+        (fechas.fechaFin && fechas.fechaFin <= today
+          ? 'La nueva fecha de fin debe ser posterior a hoy.'
+          : ''),
       fechaInicioActividades: '',
     }
   }
 
-  return getEspecificoDateErrors(
+  const dateErrors = getEspecificoDateErrors(
     fechas.fechaFirmaConvenio,
     fechas.fechaInicioActividades,
     fechas.fechaFin,
   )
+  return {
+    ...dateErrors,
+    fechaFirma:
+      dateErrors.fechaFirma ||
+      (props.fechaFirmaConvenio &&
+      fechas.fechaFirmaConvenio <= props.fechaFirmaConvenio
+        ? 'La nueva fecha de firma debe ser posterior a la fecha de firma anterior.'
+        : ''),
+    fechaInicioActividades:
+      dateErrors.fechaInicioActividades ||
+      (props.fechaInicioActividades &&
+      fechas.fechaInicioActividades <= props.fechaInicioActividades
+        ? 'La nueva fecha de inicio de actividades debe ser posterior a la fecha de inicio anterior.'
+        : ''),
+    fechaFin:
+      dateErrors.fechaFin ||
+      (fechas.fechaFin && fechas.fechaFin <= today
+        ? 'La nueva fecha de fin debe ser posterior a hoy.'
+        : ''),
+  }
 })
 
 const confirmar = () => {
