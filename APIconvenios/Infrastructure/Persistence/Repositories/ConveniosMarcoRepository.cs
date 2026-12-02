@@ -39,11 +39,6 @@ namespace APIconvenios.Infrastructure.Persistence.Repositories
             _Context.ConveniosMarcos.Update(convenioMarcoActualizado);
         }
 
-        public IQueryable<ConvenioMarco> GetQueryByFiltering()
-        {
-            return _Context.ConveniosMarcos.Include(c => c.Empresa).AsNoTracking().AsQueryable();
-        }
-
         public async Task<ConvenioMarco?> GetByNumeroConvenio(string Numero)
         {
             var convenio = await _Context.ConveniosMarcos.FirstOrDefaultAsync(c => c.numeroconvenio == Numero);

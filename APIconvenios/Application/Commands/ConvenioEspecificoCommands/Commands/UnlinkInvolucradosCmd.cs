@@ -1,5 +1,5 @@
 ﻿using APIconvenios.Domain.Entities;
-using APIconvenios.Infrastructure.Persistence.UnitOfWork;
+using APIconvenios.Application.Abstractions.Persistence;
 
 namespace APIconvenios.Application.Commands.ConvenioEspecificoCommands.Commands
 {
@@ -11,7 +11,7 @@ namespace APIconvenios.Application.Commands.ConvenioEspecificoCommands.Commands
             this.IdsInvolucrados = IdsInvolucrados;
         }
 
-        public Task ExecuteAsync(ConvenioEspecifico Convenio, _UnitOfWork _UnitOfWork)
+        public Task ExecuteAsync(ConvenioEspecifico Convenio, IUnitOfWork _UnitOfWork)
         {
             var Involucrados = Convenio.Involucrados!.Where(I => IdsInvolucrados.Contains(I.Id)).ToList();
 

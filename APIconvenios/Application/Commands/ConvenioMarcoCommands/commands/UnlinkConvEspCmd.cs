@@ -1,4 +1,4 @@
-﻿using APIconvenios.Infrastructure.Persistence.UnitOfWork;
+﻿using APIconvenios.Application.Abstractions.Persistence;
 using APIconvenios.Domain.Entities;
 
 namespace APIconvenios.Application.Commands.ConvenioMarcoCommands.commands
@@ -11,7 +11,7 @@ namespace APIconvenios.Application.Commands.ConvenioMarcoCommands.commands
             _IdsConvEspToUnlink = idsLink;
         }
 
-        public async Task ExecuteAsync(APIconvenios.Domain.Entities.ConvenioMarco convenio, _UnitOfWork _UnitOfWork)
+        public async Task ExecuteAsync(APIconvenios.Domain.Entities.ConvenioMarco convenio, IUnitOfWork _UnitOfWork)
         {
             var ConvEspecificos = await _UnitOfWork._ConvenioEspecificoRepository.GetConveniosByIds(_IdsConvEspToUnlink);
 

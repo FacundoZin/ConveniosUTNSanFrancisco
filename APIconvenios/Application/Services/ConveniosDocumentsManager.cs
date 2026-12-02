@@ -4,7 +4,7 @@ using APIconvenios.Application.Contracts.DTOs.Convenios;
 using APIconvenios.Application.Mappers;
 using APIconvenios.Application.Abstractions.Services;
 using APIconvenios.Domain.Entities;
-using APIconvenios.Infrastructure.Persistence.UnitOfWork;
+using APIconvenios.Application.Abstractions.Persistence;
 
 namespace APIconvenios.Application.Services
 {
@@ -21,10 +21,10 @@ namespace APIconvenios.Application.Services
                 [".jpg"] = "image/jpeg"
             };
 
-        private readonly _UnitOfWork _UnitOfWork;
+        private readonly IUnitOfWork _UnitOfWork;
         private readonly string directorioArchivos;
 
-        public ConveniosDocumentsManager(_UnitOfWork unitOfWork, IConfiguration configuration)
+        public ConveniosDocumentsManager(IUnitOfWork unitOfWork, IConfiguration configuration)
         {
             _UnitOfWork = unitOfWork;
 

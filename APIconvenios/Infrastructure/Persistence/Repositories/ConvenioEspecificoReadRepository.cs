@@ -5,6 +5,7 @@ using APIconvenios.Application.Mappers;
 using APIconvenios.Application.Abstractions.Persistence;
 using APIconvenios.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
 
 
 namespace APIconvenios.Infrastructure.Persistence.Repositories
@@ -19,6 +20,64 @@ namespace APIconvenios.Infrastructure.Persistence.Repositories
         {
             _context = context;
             _ContextFactory = contextFactory;
+        }
+
+        public async Task<int> CountAsync(Expression<Func<ConvenioEspecifico, bool>> predicate)
+        {
+            return await _context.ConveniosEspecificos
+                .Where(predicate)
+                .CountAsync();
+        }
+
+        public async Task<FilteredPage<ConvenioEspecifico>> GetPageAsync(
+            Expression<Func<ConvenioEspecifico, bool>> predicate,
+            int skip,
+            int take)
+        {
+            var query = _context.ConveniosEspecificos
+                .Include(convenio => convenio.empresa)
+                .AsNoTracking()
+                .Where(predicate);
+
+            var totalItems = await query.CountAsync();
+            var items = await query.Skip(skip).Take(take).ToListAsync();
+
+            return new FilteredPage<ConvenioEspecifico>(items, totalItems);
+        }
+
+        public async Task<FilteredPage<ConvenioEspecifico>> GetOrderedPageAsync<TKey>(
+            Expression<Func<ConvenioEspecifico, bool>> predicate,
+            int skip,
+            int take,
+            Expression<Func<ConvenioEspecifico, TKey>> orderBy,
+            bool descending)
+        {
+            var query = _context.ConveniosEspecificos
+                .Include(convenio => convenio.empresa)
+                .AsNoTracking()
+                .Where(predicate);
+
+            var totalItems = await query.CountAsync();
+            var orderedQuery = descending
+                ? query.OrderByDescending(orderBy)
+                : query.OrderBy(orderBy);
+            var items = await orderedQuery.Skip(skip).Take(take).ToListAsync();
+
+            return new FilteredPage<ConvenioEspecifico>(items, totalItems);
+        }
+
+        public async Task<List<ConvenioEspecifico>> GetUltimosConvenios(int cantidad)
+        {
+            await using var context = await _ContextFactory.CreateDbContextAsync();
+
+            return await context.ConveniosEspecificos
+                .Include(convenio => convenio.empresa)
+                .AsNoTracking()
+                .OrderByDescending(convenio => convenio.FechaFirmaConvenio != null)
+                .ThenByDescending(convenio => convenio.FechaFirmaConvenio)
+                .ThenByDescending(convenio => convenio.Id)
+                .Take(cantidad)
+                .ToListAsync();
         }
 
         public async Task<Result<object?>> TitleConvenioExist(string title)

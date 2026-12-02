@@ -3,17 +3,16 @@ using APIconvenios.Application.Contracts.DTOs.Convenios;
 using APIconvenios.Application.Contracts.DTOs.Empresa;
 using APIconvenios.Application.Contracts.DTOs.Involucrado;
 using APIconvenios.Application.Mappers;
+using APIconvenios.Application.Abstractions.Persistence;
 using APIconvenios.Application.Abstractions.Services;
-using APIconvenios.Infrastructure.Persistence.UnitOfWork;
-using Microsoft.EntityFrameworkCore;
 
 namespace APIconvenios.Application.Services
 {
     public class ConveniosGetterService : IConvenioGetterService
     {
-        private readonly _UnitOfWork _UnitOfWork;
+        private readonly IUnitOfWork _UnitOfWork;
 
-        public ConveniosGetterService(_UnitOfWork unitOfWork)
+        public ConveniosGetterService(IUnitOfWork unitOfWork)
         {
             _UnitOfWork = unitOfWork;
         }
@@ -50,32 +49,16 @@ namespace APIconvenios.Application.Services
 
         public async Task<Result<UltimosConveniosDto>> ObtenerUltimosConvenios(int cantidad = 5)
         {
-            using var context1 = await _UnitOfWork._ContextFactory.CreateDbContextAsync();
-            using var context2 = await _UnitOfWork._ContextFactory.CreateDbContextAsync();
-
-            var queryMarcos = context1.ConveniosMarcos
-                .Include(c => c.Empresa)
-                .AsNoTracking()
-                .OrderByDescending(c => c.FechaFirmaConvenio != null)
-                .ThenByDescending(c => c.FechaFirmaConvenio)
-                .ThenByDescending(c => c.Id)
-                .Take(cantidad);
-
-            var queryEspecificos = context2.ConveniosEspecificos
-                .Include(c => c.empresa)
-                .AsNoTracking()
-                .OrderByDescending(c => c.FechaFirmaConvenio != null)
-                .ThenByDescending(c => c.FechaFirmaConvenio)
-                .ThenByDescending(c => c.Id)
-                .Take(cantidad);
-
-            var taskMarcos = queryMarcos.ToListAsync();
-            var taskEspecificos = queryEspecificos.ToListAsync();
+            var taskMarcos = _UnitOfWork._ConvenioMarcoReadRepository.GetUltimosConvenios(cantidad);
+            var taskEspecificos = _UnitOfWork._ConvEspReadRepository.GetUltimosConvenios(cantidad);
             await Task.WhenAll(taskMarcos, taskEspecificos);
+
+            var conveniosMarcos = await taskMarcos;
+            var conveniosEspecificos = await taskEspecificos;
 
             var dto = new UltimosConveniosDto
             {
-                ConveniosMarcos = taskMarcos.Result.Select(c => new ConvenioUltimoDto
+                ConveniosMarcos = conveniosMarcos.Select(c => new ConvenioUltimoDto
                 {
                     Id = c.Id,
                     Titulo = c.Titulo,
@@ -83,7 +66,7 @@ namespace APIconvenios.Application.Services
                     NombreEmpresa = c.Empresa?.Nombre,
                     Estado = c.Estado
                 }).ToList(),
-                ConveniosEspecificos = taskEspecificos.Result.Select(c => new ConvenioUltimoDto
+                ConveniosEspecificos = conveniosEspecificos.Select(c => new ConvenioUltimoDto
                 {
                     Id = c.Id,
                     Titulo = c.TituloConvenio,

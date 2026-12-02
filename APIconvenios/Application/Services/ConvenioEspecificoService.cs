@@ -9,16 +9,16 @@ using APIconvenios.Application.Mappers;
 using APIconvenios.Application.Validation;
 using APIconvenios.Application.Abstractions.Services;
 using APIconvenios.Domain.Entities;
-using APIconvenios.Infrastructure.Persistence.UnitOfWork;
+using APIconvenios.Application.Abstractions.Persistence;
 
 
 namespace APIconvenios.Application.Services
 {
     public class ConvenioEspecificoService : IConvenioEspecifcoService
     {
-        private readonly _UnitOfWork _UnitOfWork;
+        private readonly IUnitOfWork _UnitOfWork;
         private readonly IValidateConveniosService _ValidateService;
-        public ConvenioEspecificoService(_UnitOfWork unitOfWork, IValidateConveniosService validateConveniosService)
+        public ConvenioEspecificoService(IUnitOfWork unitOfWork, IValidateConveniosService validateConveniosService)
         {
             _UnitOfWork = unitOfWork;
             _ValidateService = validateConveniosService;

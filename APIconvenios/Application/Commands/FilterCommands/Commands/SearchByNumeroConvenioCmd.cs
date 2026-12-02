@@ -2,8 +2,7 @@ using APIconvenios.Application.Common;
 using APIconvenios.Application.Contracts.DTOs.Convenios;
 using APIconvenios.Application.Contracts.DTOs.Filters;
 using APIconvenios.Application.Mappers;
-using APIconvenios.Infrastructure.Persistence.UnitOfWork;
-using Microsoft.EntityFrameworkCore;
+using APIconvenios.Application.Abstractions.Persistence;
 
 namespace APIconvenios.Application.Commands.FilterCommands.Commands
 {
@@ -16,73 +15,56 @@ namespace APIconvenios.Application.Commands.FilterCommands.Commands
             _query = query;
             _dto = query.ByNumeroConvenio;
         }
-        public async Task<Result<object>> ExecuteAsync(_UnitOfWork _UnitOfWork)
+        public async Task<Result<object>> ExecuteAsync(IUnitOfWork _UnitOfWork)
         {
             if (_dto.convenioType == "marco")
             {
-                var query = _UnitOfWork._ConvenioMarcoRepository.GetQueryByFiltering()
-                    .Where(c => c.numeroconvenio == _dto.NumeroConvenio);
-                    
-                int total = await query.CountAsync();
-                var Convenios = await query
-                    .Skip((_query.PaginaActual - 1) * _query.CantidadResultados)
-                    .Take(_query.CantidadResultados)
-                    .ToListAsync();
+                var page = await _UnitOfWork._ConvenioMarcoReadRepository.GetPageAsync(
+                    c => c.numeroconvenio == _dto.NumeroConvenio,
+                    (_query.PaginaActual - 1) * _query.CantidadResultados,
+                    _query.CantidadResultados);
 
-                if (total == 0) return Result<object>.Error("convenio no encontrado", 404);
-
-                return PaginatedResult<object>.ExitoPaginado(Convenios.ToDto(), total, _query.PaginaActual, _query.CantidadResultados);
+                return FilterResultMapper.ToPaginatedResult(
+                    page,
+                    _query.PaginaActual,
+                    _query.CantidadResultados,
+                    convenios => convenios.ToDto(),
+                    "convenio no encontrado");
             }
             else if(_dto.convenioType == "especifico")
             {
-                var query = _UnitOfWork._ConvenioEspecificoRepository.GetQueryByFiltering()
-                    .Where(c => c.numeroconvenio == _dto.NumeroConvenio);
-                    
-                int total = await query.CountAsync();
-                var Convenios = await query
-                    .Skip((_query.PaginaActual - 1) * _query.CantidadResultados)
-                    .Take(_query.CantidadResultados)
-                    .ToListAsync();
+                var page = await _UnitOfWork._ConvEspReadRepository.GetPageAsync(
+                    c => c.numeroconvenio == _dto.NumeroConvenio,
+                    (_query.PaginaActual - 1) * _query.CantidadResultados,
+                    _query.CantidadResultados);
 
-                if (total == 0) return Result<object>.Error("convenio  no encontrado", 404);
-
-                return PaginatedResult<object>.ExitoPaginado(Convenios.ToDto(), total, _query.PaginaActual, _query.CantidadResultados);
+                return FilterResultMapper.ToPaginatedResult(
+                    page,
+                    _query.PaginaActual,
+                    _query.CantidadResultados,
+                    convenios => convenios.ToDto(),
+                    "convenio  no encontrado");
             }
             else
             {
-                var context1 = await _UnitOfWork._ContextFactory.CreateDbContextAsync();
-                var context2 = await _UnitOfWork._ContextFactory.CreateDbContextAsync();
-
-                var q1 = context1.ConveniosEspecificos.Where(c => c.numeroconvenio == _dto.NumeroConvenio);
-                var q2 = context2.ConveniosMarcos.Where(c => c.numeroconvenio == _dto.NumeroConvenio);
-
-                var taskTotal1 = q1.CountAsync();
-                var taskTotal2 = q2.CountAsync();
-                await Task.WhenAll(taskTotal1, taskTotal2);
-                
-                int maxTotal = System.Math.Max(taskTotal2.Result, taskTotal1.Result);
-
-                if (maxTotal == 0)
-                    return Result<object>.Error("no hay convenios que coincidan con la busqueda", 404);
-
                 int skip = (_query.PaginaActual - 1) * _query.CantidadResultados;
                 int take = _query.CantidadResultados;
 
-                var task1 = q1.Skip(skip).Take(take).ToListAsync();
-                var task2 = q2.Skip(skip).Take(take).ToListAsync();
+                var especificos = await _UnitOfWork._ConvEspReadRepository.GetPageAsync(
+                    c => c.numeroconvenio == _dto.NumeroConvenio,
+                    skip,
+                    take);
+                var marcos = await _UnitOfWork._ConvenioMarcoReadRepository.GetPageAsync(
+                    c => c.numeroconvenio == _dto.NumeroConvenio,
+                    skip,
+                    take);
 
-                await Task.WhenAll(task1, task2);
-
-                var conveniosEspecificos = await task1;
-                var conveniosMarcos = await task2;
-
-                var Data = new ListConveniosDto
-                {
-                    conveniosMarcos = conveniosMarcos.ToDto(),
-                    convenioEspecificos = conveniosEspecificos.ToDto(),
-                };
-
-                return PaginatedResult<object>.ExitoPaginado(Data, maxTotal, _query.PaginaActual, take);
+                return FilterResultMapper.ToCombinedPaginatedResult(
+                    marcos,
+                    especificos,
+                    _query.PaginaActual,
+                    take,
+                    "no hay convenios que coincidan con la busqueda");
             }
         }
     }

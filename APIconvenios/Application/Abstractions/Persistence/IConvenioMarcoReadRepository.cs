@@ -5,9 +5,10 @@ using System.Linq.Expressions;
 
 namespace APIconvenios.Application.Abstractions.Persistence
 {
-    public interface IConvenioMarcoReadRepository
+    public interface IConvenioMarcoReadRepository : IFilterableReadRepository<ConvenioMarco>
     {
         Task<List<ComboBoxConvenioMarcoDto>> GetAllWithoutTracking();
+        Task<List<ConvenioMarco>> GetUltimosConvenios(int cantidad);
         Task<PaginatedResult<List<ComboBoxConvenioMarcoDto>>> GetOpcionesPaginadas(
             int pagina,
             int cantidad,

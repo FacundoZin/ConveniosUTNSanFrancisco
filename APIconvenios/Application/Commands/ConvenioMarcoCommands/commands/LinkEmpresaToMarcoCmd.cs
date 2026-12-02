@@ -2,7 +2,7 @@
 using APIconvenios.Application.Contracts.DTOs.Empresa;
 using APIconvenios.Application.Mappers;
 using APIconvenios.Domain.Entities;
-using APIconvenios.Infrastructure.Persistence.UnitOfWork;
+using APIconvenios.Application.Abstractions.Persistence;
 
 namespace APIconvenios.Application.Commands.ConvenioMarco.commands
 {
@@ -14,7 +14,7 @@ namespace APIconvenios.Application.Commands.ConvenioMarco.commands
             _Dto = dto;
         }
 
-        public async Task ExecuteAsync(APIconvenios.Domain.Entities.ConvenioMarco convenio, _UnitOfWork _UnitOfWork)
+        public async Task ExecuteAsync(APIconvenios.Domain.Entities.ConvenioMarco convenio, IUnitOfWork _UnitOfWork)
         {
 
             if (_Dto.Id != null)

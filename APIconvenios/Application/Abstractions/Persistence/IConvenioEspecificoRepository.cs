@@ -9,8 +9,6 @@ namespace APIconvenios.Application.Abstractions.Persistence
         void Delete(ConvenioEspecifico convenio);
         void CreateConvenio(ConvenioEspecifico convenio);
         void ModificarConvenioEspecifico(ConvenioEspecifico convenio);
-        IQueryable<ConvenioEspecifico> GetQueryByFiltering();
-
         Task SetStateTofinish(DateOnly finishDate);
 
         Task<ConvenioEspecifico?> GetByNumeroConvenio(string numero);

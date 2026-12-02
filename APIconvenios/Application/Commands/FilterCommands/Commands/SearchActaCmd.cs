@@ -1,8 +1,7 @@
 using APIconvenios.Application.Common;
 using APIconvenios.Application.Contracts.DTOs.Filters;
 using APIconvenios.Application.Mappers;
-using APIconvenios.Infrastructure.Persistence.UnitOfWork;
-using Microsoft.EntityFrameworkCore;
+using APIconvenios.Application.Abstractions.Persistence;
 
 namespace APIconvenios.Application.Commands.FilterCommands.Commands
 {
@@ -15,20 +14,19 @@ namespace APIconvenios.Application.Commands.FilterCommands.Commands
             _query = query;
             _Dto = query.ByIsActa;
         }
-        public async Task<Result<object>> ExecuteAsync(_UnitOfWork _UnitOfWork)
+        public async Task<Result<object>> ExecuteAsync(IUnitOfWork _UnitOfWork)
         {
-            var query = _UnitOfWork._ConvenioEspecificoRepository.GetQueryByFiltering()
-                .Where(c => c.EsActa == true);
+            var page = await _UnitOfWork._ConvEspReadRepository.GetPageAsync(
+                c => c.EsActa == true,
+                (_query.PaginaActual - 1) * _query.CantidadResultados,
+                _query.CantidadResultados);
 
-            int total = await query.CountAsync();
-            var convenios = await query
-                .Skip((_query.PaginaActual - 1) * _query.CantidadResultados)
-                .Take(_query.CantidadResultados)
-                .ToListAsync();
-
-            if(total == 0) return Result<object>.Error("No se encontraron convenios especificos de tipo acta", 404);
-
-            return PaginatedResult<object>.ExitoPaginado(convenios.ToDto(), total, _query.PaginaActual, _query.CantidadResultados);
+            return FilterResultMapper.ToPaginatedResult(
+                page,
+                _query.PaginaActual,
+                _query.CantidadResultados,
+                convenios => convenios.ToDto(),
+                "No se encontraron convenios especificos de tipo acta");
         }
     }
 }

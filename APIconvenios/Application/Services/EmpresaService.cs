@@ -2,16 +2,16 @@ using APIconvenios.Application.Common;
 using APIconvenios.Application.Contracts.DTOs.Empresa;
 using APIconvenios.Application.Abstractions.Services;
 using APIconvenios.Domain.Entities;
-using APIconvenios.Infrastructure.Persistence.UnitOfWork;
+using APIconvenios.Application.Abstractions.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace APIconvenios.Application.Services
 {
     public class EmpresaService : IEmpresaService
     {
-        private readonly _UnitOfWork _UnitOfWork;
+        private readonly IUnitOfWork _UnitOfWork;
 
-        public EmpresaService(_UnitOfWork unitOfWork)
+        public EmpresaService(IUnitOfWork unitOfWork)
         {
             _UnitOfWork = unitOfWork;
         }

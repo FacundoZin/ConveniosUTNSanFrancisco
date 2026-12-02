@@ -1,7 +1,7 @@
 ﻿using APIconvenios.Application.Contracts.DTOs.ConvenioMarco;
 using APIconvenios.Application.Mappers;
 using APIconvenios.Domain.Entities;
-using APIconvenios.Infrastructure.Persistence.UnitOfWork;
+using APIconvenios.Application.Abstractions.Persistence;
 
 namespace APIconvenios.Application.Commands.ConvenioMarcoCommands.commands
 {
@@ -14,7 +14,7 @@ namespace APIconvenios.Application.Commands.ConvenioMarcoCommands.commands
             _dto = dto;
         }
 
-        public async Task ExecuteAsync(APIconvenios.Domain.Entities.ConvenioMarco convenio, _UnitOfWork _unitOfWork)
+        public async Task ExecuteAsync(APIconvenios.Domain.Entities.ConvenioMarco convenio, IUnitOfWork _unitOfWork)
         {
             convenio.UpdateData(_dto);
             await Task.CompletedTask;

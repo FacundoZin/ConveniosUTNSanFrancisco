@@ -1,5 +1,5 @@
 ﻿using APIconvenios.Domain.Entities;
-using APIconvenios.Infrastructure.Persistence.UnitOfWork;
+using APIconvenios.Application.Abstractions.Persistence;
 
 namespace APIconvenios.Application.Commands.ConvenioEspecificoCommands.Commands
 {
@@ -10,7 +10,7 @@ namespace APIconvenios.Application.Commands.ConvenioEspecificoCommands.Commands
         {
             this.IdsCarreras = idsCarreras;
         }
-        public async Task ExecuteAsync(ConvenioEspecifico Convenio, _UnitOfWork _UnitOfWork)
+        public async Task ExecuteAsync(ConvenioEspecifico Convenio, IUnitOfWork _UnitOfWork)
         {
             Convenio.CarrerasInvolucradas = await _UnitOfWork._CarreraRepository.GetCarrerasByID(IdsCarreras);
         }

@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Storage;
 
 namespace APIconvenios.Infrastructure.Persistence.UnitOfWork
 {
-    public class _UnitOfWork
+    public class _UnitOfWork : IUnitOfWork
     {
 
         private readonly ApplicationDbContext _Context;
@@ -47,8 +47,33 @@ namespace APIconvenios.Infrastructure.Persistence.UnitOfWork
         public void MarkAsExisting<TEntity>(TEntity entity) where TEntity : class
             => _Context.Attach(entity);
 
-        public async Task<IDbContextTransaction> BeginTransaction ()
-            => await _Context.Database.BeginTransactionAsync();
+        public async Task<IUnitOfWorkTransaction> BeginTransaction()
+        {
+            var transaction = await _Context.Database.BeginTransactionAsync();
+            return new DbContextUnitOfWorkTransaction(transaction);
+        }
+
+        private sealed class DbContextUnitOfWorkTransaction : IUnitOfWorkTransaction
+        {
+            private readonly IDbContextTransaction _transaction;
+
+            public DbContextUnitOfWorkTransaction(IDbContextTransaction transaction)
+            {
+                _transaction = transaction;
+            }
+
+            public Task CommitAsync()
+                => _transaction.CommitAsync();
+
+            public Task RollbackAsync()
+                => _transaction.RollbackAsync();
+
+            public void Dispose()
+                => _transaction.Dispose();
+
+            public ValueTask DisposeAsync()
+                => _transaction.DisposeAsync();
+        }
 
     }
 }

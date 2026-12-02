@@ -1,17 +1,17 @@
 using APIconvenios.Application.Commands.FilterCommands.Commands;
 using APIconvenios.Application.Common;
 using APIconvenios.Application.Contracts.DTOs.Convenios;
+using APIconvenios.Application.Abstractions.Persistence;
 using APIconvenios.Application.Abstractions.Services;
-using APIconvenios.Infrastructure.Persistence.UnitOfWork;
 
 namespace APIconvenios.Application.Services
 {
     public class ConveniosFilterService : IConvenioFilterService
     {
 
-        private readonly _UnitOfWork _UnitOfWork;
+        private readonly IUnitOfWork _UnitOfWork;
 
-        public ConveniosFilterService(_UnitOfWork unitOfWork)
+        public ConveniosFilterService(IUnitOfWork unitOfWork)
         {
             _UnitOfWork = unitOfWork;
         }

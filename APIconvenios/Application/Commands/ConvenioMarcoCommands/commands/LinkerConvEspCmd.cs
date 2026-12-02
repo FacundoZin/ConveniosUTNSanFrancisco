@@ -1,6 +1,6 @@
 ﻿using APIconvenios.Application.Commands.ConvenioMarcoCommands;
 using APIconvenios.Domain.Entities;
-using APIconvenios.Infrastructure.Persistence.UnitOfWork;
+using APIconvenios.Application.Abstractions.Persistence;
 
 namespace APIconvenios.Application.Commands.ConvenioMarco.commands
 {
@@ -12,7 +12,7 @@ namespace APIconvenios.Application.Commands.ConvenioMarco.commands
             _NumeroConvenio = numeroConvenio;
         }
 
-        public async Task ExecuteAsync(APIconvenios.Domain.Entities.ConvenioMarco convenio, _UnitOfWork _UnitOfWork)
+        public async Task ExecuteAsync(APIconvenios.Domain.Entities.ConvenioMarco convenio, IUnitOfWork _UnitOfWork)
         {
             var ConvEspecifico = await _UnitOfWork._ConvenioEspecificoRepository.GetByNumeroConvenio(_NumeroConvenio);
 

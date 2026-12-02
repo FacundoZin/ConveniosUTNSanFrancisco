@@ -130,6 +130,7 @@ builder.Services.AddScoped<IInvolucradosService, InvolucradosService>();
 
 
 builder.Services.AddScoped<_UnitOfWork>();
+builder.Services.AddScoped<IUnitOfWork>(serviceProvider => serviceProvider.GetRequiredService<_UnitOfWork>());
 
 builder.Services.AddScoped<IConvenioEspecificoRepository, ConvenioEspecificoRepository>();
 builder.Services.AddScoped<IConvenioEspecificoReadRepository, ConvenioEspecificoReadRepository>();

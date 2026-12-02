@@ -2,8 +2,7 @@ using APIconvenios.Application.Common;
 using APIconvenios.Application.Contracts.DTOs.Convenios;
 using APIconvenios.Application.Contracts.DTOs.Filters;
 using APIconvenios.Application.Mappers;
-using APIconvenios.Infrastructure.Persistence.UnitOfWork;
-using Microsoft.EntityFrameworkCore;
+using APIconvenios.Application.Abstractions.Persistence;
 
 namespace APIconvenios.Application.Commands.FilterCommands.Commands
 {
@@ -17,77 +16,64 @@ namespace APIconvenios.Application.Commands.FilterCommands.Commands
             _Dto = query.ByProximosAvencer;
         }
 
-        public async Task<Result<object>> ExecuteAsync(_UnitOfWork _UnitOfWork)
+        public async Task<Result<object>> ExecuteAsync(IUnitOfWork _UnitOfWork)
         {
             if (_Dto.convenioType == "marco")
             {
-                var query = _UnitOfWork._ConvenioMarcoRepository.GetQueryByFiltering()
-                    .Where(c => c.FechaFin != null).AsNoTracking();
+                var page = await _UnitOfWork._ConvenioMarcoReadRepository.GetOrderedPageAsync(
+                    c => c.FechaFin != null,
+                    (_query.PaginaActual - 1) * _query.CantidadResultados,
+                    _query.CantidadResultados,
+                    c => c.FechaFin,
+                    descending: true);
 
-                int total = await query.CountAsync();
-                var convenios = await query
-                    .OrderByDescending(c => c.FechaFin)
-                    .Skip((_query.PaginaActual - 1) * _query.CantidadResultados)
-                    .Take(_query.CantidadResultados)
-                    .ToListAsync();
-
-                if (total == 0) return Result<object>.
-                        Error("no hay convenios marcos registrados", 404);
-
-                return PaginatedResult<object>.ExitoPaginado(convenios.ToDto(), total, _query.PaginaActual, _query.CantidadResultados);
+                return FilterResultMapper.ToPaginatedResult(
+                    page,
+                    _query.PaginaActual,
+                    _query.CantidadResultados,
+                    convenios => convenios.ToDto(),
+                    "no hay convenios marcos registrados");
             }
             else if (_Dto.convenioType == "especifico")
             {
-                var query = _UnitOfWork._ConvenioEspecificoRepository.GetQueryByFiltering()
-                    .Where(c => c.FechaFinConvenio != null).AsNoTracking();
+                var page = await _UnitOfWork._ConvEspReadRepository.GetOrderedPageAsync(
+                    c => c.FechaFinConvenio != null,
+                    (_query.PaginaActual - 1) * _query.CantidadResultados,
+                    _query.CantidadResultados,
+                    c => c.FechaFinConvenio,
+                    descending: true);
 
-                int total = await query.CountAsync();
-                var convenios = await query
-                    .OrderByDescending(c => c.FechaFinConvenio)
-                    .Skip((_query.PaginaActual - 1) * _query.CantidadResultados)
-                    .Take(_query.CantidadResultados)
-                    .ToListAsync();
-
-                if (total == 0) return Result<object>.
-                        Error("no hay convenios especificos registrados", 404);
-
-                return PaginatedResult<object>.ExitoPaginado(convenios.ToDto(), total, _query.PaginaActual, _query.CantidadResultados);
+                return FilterResultMapper.ToPaginatedResult(
+                    page,
+                    _query.PaginaActual,
+                    _query.CantidadResultados,
+                    convenios => convenios.ToDto(),
+                    "no hay convenios especificos registrados");
             }
             else
             {
-                var context1 = _UnitOfWork._ContextFactory.CreateDbContext();
-                var context2 = _UnitOfWork._ContextFactory.CreateDbContext();
-
-                var q1 = context1.ConveniosMarcos.Where(c => c.FechaFin != null);
-                var q2 = context2.ConveniosEspecificos.Where(c => c.FechaFinConvenio != null);
-
-                var taskTotal1 = q1.CountAsync();
-                var taskTotal2 = q2.CountAsync();
-                await Task.WhenAll(taskTotal1, taskTotal2);
-                
-                int maxTotal = System.Math.Max(taskTotal1.Result, taskTotal2.Result);
-
-                if (maxTotal == 0) 
-                    return Result<object>.Error("no hay convenios que coincidan con la busqueda", 404);
-
                 int skip = (_query.PaginaActual - 1) * _query.CantidadResultados;
                 int take = _query.CantidadResultados;
 
-                var Task1 = q1.OrderByDescending(c => c.FechaFin).Skip(skip).Take(take).ToListAsync();
-                var task2 = q2.OrderByDescending(c => c.FechaFinConvenio).Skip(skip).Take(take).ToListAsync();
+                var marcos = await _UnitOfWork._ConvenioMarcoReadRepository.GetOrderedPageAsync(
+                    c => c.FechaFin != null,
+                    skip,
+                    take,
+                    c => c.FechaFin,
+                    descending: true);
+                var especificos = await _UnitOfWork._ConvEspReadRepository.GetOrderedPageAsync(
+                    c => c.FechaFinConvenio != null,
+                    skip,
+                    take,
+                    c => c.FechaFinConvenio,
+                    descending: true);
 
-                await Task.WhenAll(Task1, task2);
-
-                var conveniosMarco = await Task1;
-                var conveniosEspecificos = await task2;
-
-                var Data = new ListConveniosDto
-                {
-                    conveniosMarcos = conveniosMarco.ToDto(),
-                    convenioEspecificos = conveniosEspecificos.ToDto(),
-                };
-
-                return PaginatedResult<object>.ExitoPaginado(Data, maxTotal, _query.PaginaActual, take);
+                return FilterResultMapper.ToCombinedPaginatedResult(
+                    marcos,
+                    especificos,
+                    _query.PaginaActual,
+                    take,
+                    "no hay convenios que coincidan con la busqueda");
             }
         }
     }

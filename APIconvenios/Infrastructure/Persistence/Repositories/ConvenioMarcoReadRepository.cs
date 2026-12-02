@@ -23,6 +23,64 @@ namespace APIconvenios.Infrastructure.Persistence.Repositories
             _ContextFactory = contextfactory;
         }
 
+        public async Task<int> CountAsync(Expression<Func<ConvenioMarco, bool>> predicate)
+        {
+            return await _Context.ConveniosMarcos
+                .Where(predicate)
+                .CountAsync();
+        }
+
+        public async Task<FilteredPage<ConvenioMarco>> GetPageAsync(
+            Expression<Func<ConvenioMarco, bool>> predicate,
+            int skip,
+            int take)
+        {
+            var query = _Context.ConveniosMarcos
+                .Include(convenio => convenio.Empresa)
+                .AsNoTracking()
+                .Where(predicate);
+
+            var totalItems = await query.CountAsync();
+            var items = await query.Skip(skip).Take(take).ToListAsync();
+
+            return new FilteredPage<ConvenioMarco>(items, totalItems);
+        }
+
+        public async Task<FilteredPage<ConvenioMarco>> GetOrderedPageAsync<TKey>(
+            Expression<Func<ConvenioMarco, bool>> predicate,
+            int skip,
+            int take,
+            Expression<Func<ConvenioMarco, TKey>> orderBy,
+            bool descending)
+        {
+            var query = _Context.ConveniosMarcos
+                .Include(convenio => convenio.Empresa)
+                .AsNoTracking()
+                .Where(predicate);
+
+            var totalItems = await query.CountAsync();
+            var orderedQuery = descending
+                ? query.OrderByDescending(orderBy)
+                : query.OrderBy(orderBy);
+            var items = await orderedQuery.Skip(skip).Take(take).ToListAsync();
+
+            return new FilteredPage<ConvenioMarco>(items, totalItems);
+        }
+
+        public async Task<List<ConvenioMarco>> GetUltimosConvenios(int cantidad)
+        {
+            await using var context = await _ContextFactory.CreateDbContextAsync();
+
+            return await context.ConveniosMarcos
+                .Include(convenio => convenio.Empresa)
+                .AsNoTracking()
+                .OrderByDescending(convenio => convenio.FechaFirmaConvenio != null)
+                .ThenByDescending(convenio => convenio.FechaFirmaConvenio)
+                .ThenByDescending(convenio => convenio.Id)
+                .Take(cantidad)
+                .ToListAsync();
+        }
+
         public async Task<List<ComboBoxConvenioMarcoDto>> GetAllWithoutTracking()
         {
             var convenios = await _Context.ConveniosMarcos.AsNoTracking()

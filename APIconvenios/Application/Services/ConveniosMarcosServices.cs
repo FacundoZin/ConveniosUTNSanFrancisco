@@ -6,7 +6,6 @@ using APIconvenios.Application.Common;
 using APIconvenios.Domain.Enums;
 using APIconvenios.Application.Mappers;
 using APIconvenios.Application.Validation;
-using APIconvenios.Infrastructure.Persistence.UnitOfWork;
 using Microsoft.Data.Sqlite;
 using APIconvenios.Application.Contracts.DTOs.Convenios;
 using APIconvenios.Application.Commands.ConvenioMarco.commands;
@@ -18,10 +17,10 @@ namespace APIconvenios.Application.Services
 {
     public class ConveniosMarcosServices : IConvenioMarcoService
     {
-        private readonly _UnitOfWork _UnitOfWork;
+        private readonly IUnitOfWork _UnitOfWork;
         private readonly IValidateConveniosService _ValidateService;
 
-        public ConveniosMarcosServices(_UnitOfWork unitOfWork, IValidateConveniosService validateService)
+        public ConveniosMarcosServices(IUnitOfWork unitOfWork, IValidateConveniosService validateService)
         {
             _UnitOfWork = unitOfWork;
             _ValidateService = validateService;
