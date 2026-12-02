@@ -47,23 +47,46 @@
             </div>
 
             <div class="col-md-6">
-              <label class="form-label fw-semibold">CUIT</label>
+              <label class="form-label fw-semibold" for="create-empresa-cuit">CUIT</label>
               <input 
+                id="create-empresa-cuit"
                 v-model="form.cuit" 
                 type="text" 
                 class="form-control shadow-sm border-2" 
                 placeholder="00-00000000-0"
+                maxlength="13"
+                inputmode="numeric"
+                :class="{ 'is-invalid': cuitError }"
+                :aria-invalid="Boolean(cuitError)"
+                :aria-describedby="cuitError ? 'create-empresa-cuit-error' : undefined"
               />
+              <div v-if="cuitError" id="create-empresa-cuit-error" class="invalid-feedback">
+                {{ cuitError }}
+              </div>
             </div>
 
             <div class="col-md-6">
-              <label class="form-label fw-semibold">Teléfono de Contacto</label>
+              <label class="form-label fw-semibold" for="create-empresa-telefono">
+                Teléfono de Contacto
+              </label>
               <input 
+                id="create-empresa-telefono"
                 v-model="form.telefono" 
                 type="text" 
                 class="form-control shadow-sm border-2" 
-                placeholder="+54 3564 000000"
+                placeholder="3564000000"
+                inputmode="numeric"
+                :class="{ 'is-invalid': telefonoError }"
+                :aria-invalid="Boolean(telefonoError)"
+                :aria-describedby="telefonoError ? 'create-empresa-telefono-error' : undefined"
               />
+              <div
+                v-if="telefonoError"
+                id="create-empresa-telefono-error"
+                class="invalid-feedback"
+              >
+                {{ telefonoError }}
+              </div>
             </div>
 
             <div class="col-md-6">
@@ -119,7 +142,11 @@
 <script setup lang="ts">
 import EmpresaService from '@/modules/empresas/services/EmpresaService';
 import type { InsertEmpresaDto } from '@/Types/Empresa/InsertEmpresa'
-import { ref, watch } from 'vue'
+import {
+  getCuitValidationError,
+  getEmpresaTelefonoValidationError,
+} from '@/modules/empresas/composables/empresaFieldValidation'
+import { computed, ref, watch } from 'vue'
 import { useAppToast } from '@/Services/toastService'
 import { POSITION } from 'vue-toastification'
 
@@ -145,9 +172,19 @@ const form = ref<InsertEmpresaDto>({
   email: '',
 })
 
+const cuitError = computed(() => getCuitValidationError(form.value.cuit))
+const telefonoError = computed(() => getEmpresaTelefonoValidationError(form.value.telefono))
+
 const submitForm = async () => {
   if (!form.value.nombre) {
     toast.error('El nombre es obligatorio', { position: POSITION.BOTTOM_CENTER })
+    return
+  }
+
+  if (cuitError.value || telefonoError.value) {
+    toast.error(cuitError.value || telefonoError.value || 'Revise los datos de la empresa', {
+      position: POSITION.BOTTOM_CENTER,
+    })
     return
   }
 
@@ -164,7 +201,7 @@ const submitForm = async () => {
         position: POSITION.BOTTOM_CENTER,
       })
     }
-  } catch (e) {
+  } catch {
     toast.error('Ocurrió un error inesperado al conectar con el servidor', { position: POSITION.BOTTOM_CENTER })
   } finally {
     isSubmitting.value = false

@@ -353,8 +353,28 @@
                   </div>
 
                   <div class="col-md-6">
-                    <label class="form-label">CUIT</label>
-                    <input v-model="empresaForm.cuit" type="text" class="form-control" />
+                    <label class="form-label" for="empresa-cuit-carga-especifico">CUIT</label>
+                    <input
+                      id="empresa-cuit-carga-especifico"
+                      v-model="empresaForm.cuit"
+                      type="text"
+                      class="form-control"
+                      placeholder="00-00000000-0"
+                      maxlength="13"
+                      inputmode="numeric"
+                      :class="{ 'is-invalid': getFieldError('cuit') }"
+                      :aria-invalid="Boolean(getFieldError('cuit'))"
+                      :aria-describedby="
+                        getFieldError('cuit') ? 'empresa-cuit-carga-especifico-error' : undefined
+                      "
+                    />
+                    <div
+                      v-if="getFieldError('cuit')"
+                      id="empresa-cuit-carga-especifico-error"
+                      class="invalid-feedback"
+                    >
+                      {{ getFieldError('cuit') }}
+                    </div>
                   </div>
 
                   <div class="col-md-6">
@@ -363,8 +383,31 @@
                   </div>
 
                   <div class="col-md-6">
-                    <label class="form-label">Teléfono</label>
-                    <input v-model="empresaForm.telefono" type="text" class="form-control" />
+                    <label class="form-label" for="empresa-telefono-carga-especifico">
+                      Teléfono
+                    </label>
+                    <input
+                      id="empresa-telefono-carga-especifico"
+                      v-model="empresaForm.telefono"
+                      type="text"
+                      class="form-control"
+                      placeholder="3564000000"
+                      inputmode="numeric"
+                      :class="{ 'is-invalid': getFieldError('telefono') }"
+                      :aria-invalid="Boolean(getFieldError('telefono'))"
+                      :aria-describedby="
+                        getFieldError('telefono')
+                          ? 'empresa-telefono-carga-especifico-error'
+                          : undefined
+                      "
+                    />
+                    <div
+                      v-if="getFieldError('telefono')"
+                      id="empresa-telefono-carga-especifico-error"
+                      class="invalid-feedback"
+                    >
+                      {{ getFieldError('telefono') }}
+                    </div>
                   </div>
 
                   <div class="col-md-6">
@@ -496,6 +539,10 @@ import { useAppToast } from '@/Services/toastService'
 import { useConvenioStore } from '@/modules/convenios/stores/convenioStore'
 import type { ConvenioCreated } from '@/Types/ViewModels/ViewModels'
 import { getEspecificoDateErrors } from '@/modules/convenios/composables/dateValidation'
+import {
+  getCuitValidationError,
+  getEmpresaTelefonoValidationError,
+} from '@/modules/empresas/composables/empresaFieldValidation'
 
 const props = withDefaults(
   defineProps<{
@@ -522,7 +569,14 @@ const stepViewportRef = ref<HTMLElement | null>(null)
 const stepHeight = ref<number | null>(null)
 const validationAttemptedStep = ref<number | null>(null)
 
-type WizardField = 'titulo' | 'fechaFirma' | 'fechaInicioActividades' | 'fechaFin' | 'empresa'
+type WizardField =
+  | 'titulo'
+  | 'fechaFirma'
+  | 'fechaInicioActividades'
+  | 'fechaFin'
+  | 'empresa'
+  | 'cuit'
+  | 'telefono'
 
 type WizardFieldError = {
   field: WizardField
@@ -548,17 +602,32 @@ const getStepErrors = (step: number): WizardFieldError[] => {
   }
 
   if (step === 1) {
-    const tieneEmpresa =
-      (cargarNuevaEmpresa.value && Boolean(empresaForm.value.nombre?.trim())) ||
-      (!cargarNuevaEmpresa.value && Number(empresaForm.value.id) > 0)
-    return tieneEmpresa
-      ? []
-      : [
-          {
-            field: 'empresa',
-            message: 'Elegí una empresa existente o ingresá el nombre de una nueva.',
-          },
-        ]
+    if (!cargarNuevaEmpresa.value) {
+      return Number(empresaForm.value.id) > 0
+        ? []
+        : [
+            {
+              field: 'empresa',
+              message: 'Elegí una empresa existente o ingresá el nombre de una nueva.',
+            },
+          ]
+    }
+
+    const errors: WizardFieldError[] = []
+    if (!empresaForm.value.nombre?.trim()) {
+      errors.push({
+        field: 'empresa',
+        message: 'Ingresá el nombre de la nueva empresa.',
+      })
+    }
+
+    const cuitError = getCuitValidationError(empresaForm.value.cuit)
+    if (cuitError) errors.push({ field: 'cuit', message: cuitError })
+
+    const telefonoError = getEmpresaTelefonoValidationError(empresaForm.value.telefono)
+    if (telefonoError) errors.push({ field: 'telefono', message: telefonoError })
+
+    return errors
   }
 
   return []

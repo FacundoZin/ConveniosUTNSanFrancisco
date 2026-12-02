@@ -209,8 +209,26 @@
               </div>
 
               <div class="col-md-6">
-                <label class="form-label">CUIT</label>
-                <input v-model="empresaForm.cuit" type="text" class="form-control" />
+                <label class="form-label" for="empresa-cuit-editar-marco">CUIT</label>
+                <input
+                  id="empresa-cuit-editar-marco"
+                  v-model="empresaForm.cuit"
+                  type="text"
+                  class="form-control"
+                  placeholder="00-00000000-0"
+                  maxlength="13"
+                  inputmode="numeric"
+                  :class="{ 'is-invalid': cuitError }"
+                  :aria-invalid="Boolean(cuitError)"
+                  :aria-describedby="cuitError ? 'empresa-cuit-editar-marco-error' : undefined"
+                />
+                <div
+                  v-if="cuitError"
+                  id="empresa-cuit-editar-marco-error"
+                  class="invalid-feedback"
+                >
+                  {{ cuitError }}
+                </div>
               </div>
 
               <div class="col-md-6">
@@ -219,8 +237,27 @@
               </div>
 
               <div class="col-md-6">
-                <label class="form-label">Teléfono</label>
-                <input v-model="empresaForm.telefono" type="text" class="form-control" />
+                <label class="form-label" for="empresa-telefono-editar-marco">Teléfono</label>
+                <input
+                  id="empresa-telefono-editar-marco"
+                  v-model="empresaForm.telefono"
+                  type="text"
+                  class="form-control"
+                  placeholder="3564000000"
+                  inputmode="numeric"
+                  :class="{ 'is-invalid': telefonoError }"
+                  :aria-invalid="Boolean(telefonoError)"
+                  :aria-describedby="
+                    telefonoError ? 'empresa-telefono-editar-marco-error' : undefined
+                  "
+                />
+                <div
+                  v-if="telefonoError"
+                  id="empresa-telefono-editar-marco-error"
+                  class="invalid-feedback"
+                >
+                  {{ telefonoError }}
+                </div>
               </div>
 
               <div class="col-md-6">
@@ -283,6 +320,10 @@ import { useAppToast } from '@/Services/toastService'
 import { computed, ref } from 'vue'
 import { getMarcoDateErrors } from '@/modules/convenios/composables/dateValidation'
 import { loadEmpresaSelectOptions } from '@/modules/empresas/composables/empresaSelectOptions'
+import {
+  getCuitValidationError,
+  getEmpresaTelefonoValidationError,
+} from '@/modules/empresas/composables/empresaFieldValidation'
 
 const toast = useAppToast()
 const empresaError = ref(false)
@@ -306,6 +347,11 @@ const dateErrors = computed(() =>
     ConvenioMarcoRequest.value.updateConvenioMarcoDto.fechaFirmaConvenio,
     ConvenioMarcoRequest.value.updateConvenioMarcoDto.fechaFin,
   ),
+)
+
+const cuitError = computed(() => getCuitValidationError(empresaForm.value.cuit))
+const telefonoError = computed(() =>
+  getEmpresaTelefonoValidationError(empresaForm.value.telefono),
 )
 
 const handleActualizarEmpresa = async () => {
@@ -362,6 +408,11 @@ const cancelarDesvinculacion = () => {
 }
 
 const submitForm = async () => {
+  if (cargarNuevaEmpresa.value && (cuitError.value || telefonoError.value)) {
+    toast.error(cuitError.value || telefonoError.value || 'Revise los datos de la empresa')
+    return
+  }
+
   const empresa = ConvenioMarcoRequest.value.insertEmpresaDto
   const tieneEmpresaAsociada =
     (!ConvenioMarcoRequest.value.empresaDesvinculada &&

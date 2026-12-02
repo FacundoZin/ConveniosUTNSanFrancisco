@@ -35,13 +35,44 @@
             </div>
 
             <div class="col-md-6">
-              <label class="form-label">CUIT</label>
-              <input v-model="form.cuit" type="text" class="form-control" />
+              <label class="form-label" for="edit-empresa-cuit">CUIT</label>
+              <input
+                id="edit-empresa-cuit"
+                v-model="form.cuit"
+                type="text"
+                class="form-control"
+                placeholder="00-00000000-0"
+                maxlength="13"
+                inputmode="numeric"
+                :class="{ 'is-invalid': cuitError }"
+                :aria-invalid="Boolean(cuitError)"
+                :aria-describedby="cuitError ? 'edit-empresa-cuit-error' : undefined"
+              />
+              <div v-if="cuitError" id="edit-empresa-cuit-error" class="invalid-feedback">
+                {{ cuitError }}
+              </div>
             </div>
 
             <div class="col-md-6">
-              <label class="form-label">Teléfono</label>
-              <input v-model="form.telefono" type="text" class="form-control" />
+              <label class="form-label" for="edit-empresa-telefono">Teléfono</label>
+              <input
+                id="edit-empresa-telefono"
+                v-model="form.telefono"
+                type="text"
+                class="form-control"
+                placeholder="3564000000"
+                inputmode="numeric"
+                :class="{ 'is-invalid': telefonoError }"
+                :aria-invalid="Boolean(telefonoError)"
+                :aria-describedby="telefonoError ? 'edit-empresa-telefono-error' : undefined"
+              />
+              <div
+                v-if="telefonoError"
+                id="edit-empresa-telefono-error"
+                class="invalid-feedback"
+              >
+                {{ telefonoError }}
+              </div>
             </div>
 
             <div class="col-md-6">
@@ -87,7 +118,11 @@
 import EmpresaService from '@/modules/empresas/services/EmpresaService';
 import type { EditEmpresaDto } from '@/Types/Empresa/EditEmpresaDto'
 import type { EmpresaDto } from '@/Types/ViewModels/ViewModels'
-import { ref, watch } from 'vue'
+import {
+  getCuitValidationError,
+  getEmpresaTelefonoValidationError,
+} from '@/modules/empresas/composables/empresaFieldValidation'
+import { computed, ref, watch } from 'vue'
 import { useAppToast } from '@/Services/toastService'
 import { POSITION } from 'vue-toastification'
 
@@ -113,6 +148,9 @@ const form = ref<EditEmpresaDto>({
   email: '',
 })
 
+const cuitError = computed(() => getCuitValidationError(form.value.cuit))
+const telefonoError = computed(() => getEmpresaTelefonoValidationError(form.value.telefono))
+
 watch(
   () => props.empresa,
   (newVal) => {
@@ -136,6 +174,13 @@ const submitForm = async () => {
     return
   }
 
+  if (cuitError.value || telefonoError.value) {
+    toast.error(cuitError.value || telefonoError.value || 'Revise los datos de la empresa', {
+      position: POSITION.BOTTOM_CENTER,
+    })
+    return
+  }
+
   isSubmitting.value = true
   try {
     const response = await EmpresaService.EditarInfoEmpresa(props.empresa.id, form.value)
@@ -148,7 +193,7 @@ const submitForm = async () => {
         position: POSITION.BOTTOM_CENTER,
       })
     }
-  } catch (e) {
+  } catch {
     toast.error('Ocurrió un error inesperado', { position: POSITION.BOTTOM_CENTER })
   } finally {
     isSubmitting.value = false
