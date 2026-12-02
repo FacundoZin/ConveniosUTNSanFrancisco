@@ -86,7 +86,7 @@ namespace APIconvenios.Presentation.Controllers
             return Ok();
         }
 
-        [HttpGet("{numeroConvenio}")]
+        [HttpGet("numero/{numeroConvenio}")]
         public async Task<IActionResult> GetIdConvenioEspecifico([FromRoute] string numeroConvenio)
         {
             var result = await _ConvenioEspecifcoService.GetIdByNumeroConvenio(numeroConvenio);

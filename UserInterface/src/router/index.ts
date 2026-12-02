@@ -15,7 +15,15 @@ import { createRouter, createWebHashHistory } from 'vue-router'
 
 const router = createRouter({
   history: createWebHashHistory('/'),
-  scrollBehavior(to, _from, savedPosition) {
+  scrollBehavior(to, from, savedPosition) {
+    const vuelveAlFormularioDeCarga =
+      (from.name === 'VistaConvenioMarco' && to.name === 'CargarConvenioMarco') ||
+      (from.name === 'VistaConvenioEspecifico' && to.name === 'CreateConvenioEspecifico')
+
+    if (vuelveAlFormularioDeCarga) {
+      return { top: 0 }
+    }
+
     if (savedPosition) {
       return savedPosition
     }

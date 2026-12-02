@@ -55,7 +55,16 @@ namespace APIconvenios.Application.Services
                 commands.Add(new UnlinkConvEspCmd(requetsDto.IdsConveniosEspecificosParaDesvincular));
 
             foreach (var cmd in commands)
-                await cmd.ExecuteAsync(Convenio, _UnitOfWork);
+            {
+                try
+                {
+                    await cmd.ExecuteAsync(Convenio, _UnitOfWork);
+                }
+                catch (ConvenioEspecificoNoEncontradoException ex)
+                {
+                    return Result<bool>.Error(ex.Message, 400);
+                }
+            }
 
             if (Convenio.EmpresaId == null && Convenio.Empresa == null)
                 return Result<bool>.Error("Debe asociar una empresa al convenio marco.", 400);
@@ -170,14 +179,28 @@ namespace APIconvenios.Application.Services
 
             if (requestDto.InsertEmpresaDto != null)
                 commands.Add(new LinkEmpresaToMarcoCmd(requestDto.InsertEmpresaDto));
-                
 
-            if (requestDto.NumeroConvEspecificoParaVincular != null)
-                commands.Add(new LinkerConvEspCmd(requestDto.NumeroConvEspecificoParaVincular));
+            var numerosProcesados = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var numero in requestDto.NumerosConvEspecificosParaVincular ?? [])
+            {
+                var numeroNormalizado = numero?.Trim();
+                if (string.IsNullOrWhiteSpace(numeroNormalizado) || !numerosProcesados.Add(numeroNormalizado))
+                    continue;
 
+                commands.Add(new LinkerConvEspCmd(numeroNormalizado));
+            }
 
             foreach (var cmd in commands)
-                await cmd.ExecuteAsync(convenio, _UnitOfWork);
+            {
+                try
+                {
+                    await cmd.ExecuteAsync(convenio, _UnitOfWork);
+                }
+                catch (ConvenioEspecificoNoEncontradoException ex)
+                {
+                    return Result<ConvenioCreated>.Error(ex.Message, 400);
+                }
+            }
 
             if (convenio.EmpresaId == null && convenio.Empresa == null)
                 return Result<ConvenioCreated>.Error("Debe asociar una empresa al convenio marco.", 400);

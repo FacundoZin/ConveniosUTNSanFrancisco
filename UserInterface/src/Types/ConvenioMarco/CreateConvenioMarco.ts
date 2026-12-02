@@ -17,12 +17,16 @@ export interface InsertConvenioMarcoDto {
   refrendado: boolean; 
 }
 
+export interface ConvenioEspecificoVinculado {
+  id: number
+  numeroConvenio: string
+  titulo: string
+}
+
 export interface CargarConvenioMarcoRequestDto {
   insertConvenioDto: InsertConvenioMarcoDto;
   insertEmpresaDto: InsertEmpresaDto | null;
-  
-  // Array de números que es anulable
-  numeroConvEspecificoParaVincular: string | null;
+  numerosConvEspecificosParaVincular: string[];
 }
 
 export function createRequestConvMarc(): CargarConvenioMarcoRequestDto{
@@ -38,6 +42,6 @@ export function createRequestConvMarc(): CargarConvenioMarcoRequestDto{
       refrendado: false
     },
     insertEmpresaDto: null,
-    numeroConvEspecificoParaVincular: null
+    numerosConvEspecificosParaVincular: []
   }
 }

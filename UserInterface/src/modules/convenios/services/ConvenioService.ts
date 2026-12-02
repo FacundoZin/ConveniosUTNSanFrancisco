@@ -152,7 +152,9 @@ export default class ConvenioService {
 
   static async GetIdConvEspByNumeroConv(numeroConvenio: string): Promise<Result<number>> {
     try {
-      const response = await axios.get(`${API_URL}/ConveniosEspecificos/${numeroConvenio}`)
+      const response = await axios.get(
+        `${API_URL}/ConveniosEspecificos/numero/${encodeURIComponent(numeroConvenio)}`,
+      )
       return { isSuccess: true, value: response.data, status: response.status }
     } catch (Ex: any) {
       return { isSuccess: false, error: { message: getErrorMessage(Ex), status: Ex.response?.status } }

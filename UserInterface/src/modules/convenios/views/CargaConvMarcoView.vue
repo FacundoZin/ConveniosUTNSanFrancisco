@@ -1,5 +1,7 @@
 <template>
   <div class="container mt-4 position-relative">
+    <FullScreenLoadingOverlay v-if="isSubmitting" />
+
     <!-- Back Button -->
     <div class="mb-4">
       <button 
@@ -136,7 +138,9 @@
 
       <div class="p-4 bg-light border rounded mb-4">
         <h3 class="text-primary">Vinvular Convenio Especifico</h3>
-        <VincularConvEspecifico :request="ConvenioMarcoRequest" />
+        <VincularConvEspecifico
+          v-model="conveniosEspecificosVinculados"
+        />
       </div>
 
       <hr class="my-4" />
@@ -251,20 +255,23 @@
       </div>
 
       <div class="col-12 mt-4 text-end">
-        <button type="submit" class="btn btn-primary">Cargar Convenio</button>
+        <button type="submit" class="btn btn-primary" :disabled="isSubmitting">
+          <span
+            v-if="isSubmitting"
+            class="spinner-border spinner-border-sm me-2"
+            role="status"
+            aria-hidden="true"
+          ></span>
+          {{ isSubmitting ? 'Guardando...' : 'Cargar Convenio' }}
+        </button>
       </div>
     </form>
-
-    <div v-if="IsLoading" class="loader-overlay d-flex justify-content-center align-items-center">
-      <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem">
-        <span class="visually-hidden">Cargando...</span>
-      </div>
-    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import VincularConvEspecifico from '@/modules/convenios/components/VincularConvEspecifico.vue'
+import FullScreenLoadingOverlay from '@/modules/shared/components/FullScreenLoadingOverlay.vue'
 import SearchableSelect from '@/modules/shared/components/SearchableSelect.vue'
 import { useCreateConvMarcoComposable } from '@/modules/convenios/composables/CreateConvMarcoComposable'
 import { loadEmpresaSelectOptions } from '@/modules/empresas/composables/empresaSelectOptions'
@@ -276,9 +283,13 @@ import {
   getCuitValidationError,
   getEmpresaTelefonoValidationError,
 } from '@/modules/empresas/composables/empresaFieldValidation'
+import type { ConvenioEspecificoVinculado } from '@/Types/ConvenioMarco/CreateConvenioMarco'
+import { waitForMinimumSubmitFeedback } from '@/modules/convenios/composables/submitFeedback'
 
 const router = useRouter()
 const toast = useAppToast()
+const isSubmitting = ref(false)
+const conveniosEspecificosVinculados = ref<ConvenioEspecificoVinculado[]>([])
 const convMarcoState = useCreateConvMarcoComposable()
 const empresaError = ref(false)
 const dateErrors = computed(() =>
@@ -289,7 +300,6 @@ const dateErrors = computed(() =>
 )
 
 const {
-  IsLoading,
   ConvenioMarcoRequest,
   errorMensaje,
   cargarNuevaEmpresa,
@@ -324,23 +334,35 @@ const submitForm = async () => {
     return
   }
 
-  console.log('Objeto a enviar al backend:', JSON.stringify(ConvenioMarcoRequest.value, null, 2))
-  const result = await submitFormLogic()
+  if (isSubmitting.value) return
 
-  if (result) {
-    ConvenioCreado.value = result
-    resetForm()
-    toast.success('Convenio cargado con éxito')
-  } else if (errorMensaje.value) {
-    toast.error(errorMensaje.value)
+  ConvenioMarcoRequest.value.numerosConvEspecificosParaVincular =
+    conveniosEspecificosVinculados.value.map((convenio) => convenio.numeroConvenio)
+
+  console.log('Objeto a enviar al backend:', JSON.stringify(ConvenioMarcoRequest.value, null, 2))
+  const submitStartedAt = Date.now()
+  isSubmitting.value = true
+  try {
+    const result = await submitFormLogic()
+
+    if (result) {
+      ConvenioCreado.value = result
+      resetForm()
+      conveniosEspecificosVinculados.value = []
+      toast.success('Convenio cargado con éxito')
+      await waitForMinimumSubmitFeedback(submitStartedAt)
+      await irAlConvenio()
+    } else if (errorMensaje.value) {
+      toast.error(errorMensaje.value)
+    }
+  } finally {
+    isSubmitting.value = false
   }
 }
 
-
-
-const irAlConvenio = () => {
+const irAlConvenio = async () => {
   if (ConvenioCreado.value) {
-    router.push({ name: 'VistaConvenioMarco', params: { id: ConvenioCreado.value.id } })
+    await router.push({ name: 'VistaConvenioMarco', params: { id: ConvenioCreado.value.id } })
   }
 }
 </script>

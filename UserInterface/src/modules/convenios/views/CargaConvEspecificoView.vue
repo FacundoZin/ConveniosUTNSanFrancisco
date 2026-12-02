@@ -3,6 +3,8 @@
     class="position-relative"
     :class="{ 'container mt-4': !props.embedded, 'wizard-root': props.embedded }"
   >
+    <FullScreenLoadingOverlay v-if="isSubmitting && !props.embedded" />
+
     <div v-if="!props.embedded" class="d-flex justify-content-between align-items-center mb-4">
       <button
         v-if="ConvenioCreado"
@@ -491,16 +493,22 @@
             :type="currentStep === pasos.length - 1 ? 'submit' : 'button'"
             class="btn wizard-primary-action rounded-pill px-4"
             :class="currentStep === pasos.length - 1 ? 'btn-success' : 'btn-primary'"
-            :disabled="IsLoading"
+            :disabled="IsLoading || isSubmitting"
             @click="currentStep < pasos.length - 1 ? avanzarPaso() : undefined"
           >
             <span
-              v-if="IsLoading"
+              v-if="isSubmitting"
               class="spinner-border spinner-border-sm me-2"
               role="status"
               aria-hidden="true"
             ></span>
-            {{ currentStep === pasos.length - 1 ? 'Crear convenio' : 'Siguiente' }}
+            {{
+              isSubmitting
+                ? 'Guardando...'
+                : currentStep === pasos.length - 1
+                  ? 'Crear convenio'
+                  : 'Siguiente'
+            }}
             <i
               v-if="currentStep < pasos.length - 1"
               class="bi bi-arrow-right ms-1"
@@ -512,11 +520,22 @@
 
       <!-- Botón para el formulario independiente -->
       <div v-else class="col-12 text-end">
-        <button type="submit" class="btn btn-primary">Cargar Convenio</button>
+        <button type="submit" class="btn btn-primary" :disabled="IsLoading || isSubmitting">
+          <span
+            v-if="isSubmitting"
+            class="spinner-border spinner-border-sm me-2"
+            role="status"
+            aria-hidden="true"
+          ></span>
+          {{ isSubmitting ? 'Guardando...' : 'Cargar Convenio' }}
+        </button>
       </div>
     </form>
 
-    <div v-if="IsLoading" class="loader-overlay d-flex justify-content-center align-items-center">
+    <div
+      v-if="IsLoading && !isSubmitting"
+      class="loader-overlay d-flex justify-content-center align-items-center"
+    >
       <div class="spinner-border text-primary" role="status" style="width: 3rem; height: 3rem">
         <span class="visually-hidden">Cargando...</span>
       </div>
@@ -529,6 +548,7 @@ import InvolucradoForm from '@/modules/involucrados/components/InvolucradoForm.v
 import InvolucradosCard from '@/modules/involucrados/components/InvolucradosCard.vue'
 import InvolucradosExistentesSelector from '@/modules/involucrados/components/InvolucradosExistentesSelector.vue'
 import VincularConvMarco from '@/modules/convenios/components/VincularConvMarco.vue'
+import FullScreenLoadingOverlay from '@/modules/shared/components/FullScreenLoadingOverlay.vue'
 import SearchableSelect from '@/modules/shared/components/SearchableSelect.vue'
 import { loadEmpresaSelectOptions } from '@/modules/empresas/composables/empresaSelectOptions'
 import { useCreateConvEspComposable } from '@/modules/convenios/composables/CreateConvEspComposable'
@@ -543,6 +563,7 @@ import {
   getCuitValidationError,
   getEmpresaTelefonoValidationError,
 } from '@/modules/empresas/composables/empresaFieldValidation'
+import { waitForMinimumSubmitFeedback } from '@/modules/convenios/composables/submitFeedback'
 
 const props = withDefaults(
   defineProps<{
@@ -564,6 +585,7 @@ const emit = defineEmits<{
 
 const pasos = ['Datos y áreas', 'Empresa', 'Personas']
 const currentStep = ref(0)
+const isSubmitting = ref(false)
 const formRef = ref<HTMLFormElement | null>(null)
 const stepViewportRef = ref<HTMLElement | null>(null)
 const stepHeight = ref<number | null>(null)
@@ -759,22 +781,38 @@ const guardarConvenio = async () => {
     if (!validateStep(1)) return
   }
 
-  const result = await submitFormLogic()
+  if (isSubmitting.value) return
 
-  if (result) {
-    ConvenioCreado.value = result
-    convenioStore.invalidateMarcoCache()
-    resetForm()
-    toast.success('Convenio cargado con éxito')
-    if (props.embedded) emit('created', result)
-  } else if (errorMensaje.value) {
-    toast.error(errorMensaje.value)
+  const submitStartedAt = Date.now()
+  isSubmitting.value = true
+  try {
+    const result = await submitFormLogic()
+
+    if (result) {
+      ConvenioCreado.value = result
+      convenioStore.invalidateMarcoCache()
+      resetForm()
+      toast.success('Convenio cargado con éxito')
+      if (props.embedded) {
+        emit('created', result)
+      } else {
+        await waitForMinimumSubmitFeedback(submitStartedAt)
+        await irAlConvenio()
+      }
+    } else if (errorMensaje.value) {
+      toast.error(errorMensaje.value)
+    }
+  } finally {
+    isSubmitting.value = false
   }
 }
 
-const irAlConvenio = () => {
+const irAlConvenio = async () => {
   if (ConvenioCreado.value) {
-    router.push({ name: 'VistaConvenioEspecifico', params: { id: ConvenioCreado.value.id } })
+    await router.push({
+      name: 'VistaConvenioEspecifico',
+      params: { id: ConvenioCreado.value.id },
+    })
   }
 }
 </script>
