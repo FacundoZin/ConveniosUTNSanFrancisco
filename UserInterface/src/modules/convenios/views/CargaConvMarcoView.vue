@@ -4,7 +4,7 @@
 
     <!-- Back Button -->
     <div class="mb-4">
-      <button 
+      <button
         class="btn btn-link text-decoration-none p-0 d-flex align-items-center gap-2 text-primary fw-semibold transition-all hover-translate-x"
         @click="router.back()"
       >
@@ -100,15 +100,33 @@
           <div class="col-md-4">
             <label class="form-label">Estado</label>
             <select
-              v-model.number="ConvenioMarcoRequest.insertConvenioDto.estado"
+              v-model.number="estadoConvenio"
               class="form-select"
               required
+              @change="marcarEstadoManual"
             >
               <option value="" disabled>Seleccionar...</option>
               <option :value="0">Borrador</option>
               <option :value="1">Vigente</option>
               <option :value="2">Finalizado</option>
             </select>
+            <div class="form-text d-flex flex-wrap align-items-center gap-1">
+              <span role="status" aria-live="polite">
+                {{
+                  esEstadoAutomatico
+                    ? 'Sugerido automáticamente según las fechas.'
+                    : 'Estado seleccionado manualmente.'
+                }}
+              </span>
+              <button
+                v-if="!esEstadoAutomatico"
+                type="button"
+                class="btn btn-link btn-sm p-0"
+                @click="usarEstadoAutomatico"
+              >
+                Volver a sugerencia
+              </button>
+            </div>
           </div>
 
           <div class="col-md-4">
@@ -274,6 +292,7 @@ import VincularConvEspecifico from '@/modules/convenios/components/VincularConvE
 import FullScreenLoadingOverlay from '@/modules/shared/components/FullScreenLoadingOverlay.vue'
 import SearchableSelect from '@/modules/shared/components/SearchableSelect.vue'
 import { useCreateConvMarcoComposable } from '@/modules/convenios/composables/CreateConvMarcoComposable'
+import { useEstadoConvenioAutomatico } from '@/modules/convenios/composables/estadoConvenioAutomatico'
 import { loadEmpresaSelectOptions } from '@/modules/empresas/composables/empresaSelectOptions'
 import { computed, ref, toRefs } from 'vue'
 import { useRouter } from 'vue-router'
@@ -309,6 +328,21 @@ const {
 } = toRefs(convMarcoState)
 
 const { submitForm: submitFormLogic, resetForm } = convMarcoState
+const fechaFirmaEstado = computed(
+  () => ConvenioMarcoRequest.value.insertConvenioDto.fechaFirmaConvenio,
+)
+const fechaFinEstado = computed(() => ConvenioMarcoRequest.value.insertConvenioDto.fechaFin)
+const estadoConvenio = computed({
+  get: () => ConvenioMarcoRequest.value.insertConvenioDto.estado,
+  set: (estado) => {
+    ConvenioMarcoRequest.value.insertConvenioDto.estado = estado
+  },
+})
+const {
+  esAutomatico: esEstadoAutomatico,
+  marcarEstadoManual,
+  usarEstadoAutomatico,
+} = useEstadoConvenioAutomatico(fechaFirmaEstado, fechaFinEstado, estadoConvenio)
 
 const cuitError = computed(() => getCuitValidationError(empresaForm.value.cuit))
 const telefonoError = computed(() =>
@@ -348,6 +382,7 @@ const submitForm = async () => {
     if (result) {
       ConvenioCreado.value = result
       resetForm()
+      usarEstadoAutomatico()
       conveniosEspecificosVinculados.value = []
       toast.success('Convenio cargado con éxito')
       await waitForMinimumSubmitFeedback(submitStartedAt)

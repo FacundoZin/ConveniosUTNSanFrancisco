@@ -227,15 +227,33 @@
                 <div class="col-md-3">
                   <label class="form-label">Estado</label>
                   <select
-                    v-model.number="ConvenioEspecificoRequest.insertConvenioDto.estado"
+                    v-model.number="estadoConvenio"
                     class="form-select"
                     required
+                    @change="marcarEstadoManual"
                   >
                     <option value="" disabled>Seleccionar...</option>
                     <option :value="0">Borrador</option>
                     <option :value="1">Vigente</option>
                     <option :value="2">Finalizado</option>
                   </select>
+                  <div class="form-text d-flex flex-wrap align-items-center gap-1">
+                    <span role="status" aria-live="polite">
+                      {{
+                        esEstadoAutomatico
+                          ? 'Sugerido automáticamente según las fechas.'
+                          : 'Estado seleccionado manualmente.'
+                      }}
+                    </span>
+                    <button
+                      v-if="!esEstadoAutomatico"
+                      type="button"
+                      class="btn btn-link btn-sm p-0"
+                      @click="usarEstadoAutomatico"
+                    >
+                      Volver a sugerencia
+                    </button>
+                  </div>
                 </div>
 
                 <div class="col-md-3">
@@ -552,6 +570,7 @@ import FullScreenLoadingOverlay from '@/modules/shared/components/FullScreenLoad
 import SearchableSelect from '@/modules/shared/components/SearchableSelect.vue'
 import { loadEmpresaSelectOptions } from '@/modules/empresas/composables/empresaSelectOptions'
 import { useCreateConvEspComposable } from '@/modules/convenios/composables/CreateConvEspComposable'
+import { useEstadoConvenioAutomatico } from '@/modules/convenios/composables/estadoConvenioAutomatico'
 import type { InsertInvolucradosDto } from '@/Types/Involucrados/InsertInvolucrados'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
@@ -724,6 +743,17 @@ const fechaInicioActividades = computed(
 const fechaFin = computed(
   () => ConvenioEspecificoRequest.value.insertConvenioDto.fechaFinConvenio || '',
 )
+const estadoConvenio = computed({
+  get: () => ConvenioEspecificoRequest.value.insertConvenioDto.estado,
+  set: (estado) => {
+    ConvenioEspecificoRequest.value.insertConvenioDto.estado = estado
+  },
+})
+const {
+  esAutomatico: esEstadoAutomatico,
+  marcarEstadoManual,
+  usarEstadoAutomatico,
+} = useEstadoConvenioAutomatico(fechaFirma, fechaFin, estadoConvenio)
 const fechaFinMinima = computed(() =>
   fechaFirma.value > fechaInicioActividades.value ? fechaFirma.value : fechaInicioActividades.value,
 )
@@ -792,6 +822,7 @@ const guardarConvenio = async () => {
       ConvenioCreado.value = result
       convenioStore.invalidateMarcoCache()
       resetForm()
+      usarEstadoAutomatico()
       toast.success('Convenio cargado con éxito')
       if (props.embedded) {
         emit('created', result)
