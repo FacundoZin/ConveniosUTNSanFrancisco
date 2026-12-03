@@ -124,24 +124,13 @@
 
       <hr class="my-4" />
 
-      <!-- SECCIÓN: Vincular Convenio Específico -->
+      <!-- SECCIÓN: Vincular Convenios Específicos -->
       <div class="p-4 bg-light border rounded mb-4">
-        <h4 class="text-primary mb-3">Vincular Convenio Específico</h4>
-        <div class="d-flex flex-column">
-          <label for="numeroConvenioEspecifico" class="form-label"
-            >Ingrese el número del convenio específico que desea vincular</label
-          >
-          <input
-            id="numeroConvenioEspecifico"
-            v-model="ConvenioMarcoRequest.numeroConvenioEspecificosParaVincular"
-            type="text"
-            class="form-control"
-            placeholder="Ej: CE-2025-001"
-          />
-          <div class="form-text text-muted">
-            El convenio se vinculará automáticamente al ingresar el número.
-          </div>
-        </div>
+        <h4 class="text-primary mb-3">Vincular Convenios Específicos</h4>
+        <VincularConvEspecifico
+          v-model="conveniosEspecificosParaVincular"
+          :excluded-ids="infoConvenioMarcoCompleta?.conveniosEspecificos?.map((convenio) => convenio.id) ?? []"
+        />
       </div>
 
       <hr class="my-4" />
@@ -318,6 +307,7 @@
 import ConfirmacionModal from '@/modules/shared/components/ConfirmacionModal.vue'
 import FullScreenLoadingOverlay from '@/modules/shared/components/FullScreenLoadingOverlay.vue'
 import ConveniosEspecificosTable from '@/modules/convenios/components/ConveniosEspecificosTable.vue'
+import VincularConvEspecifico from '@/modules/convenios/components/VincularConvEspecifico.vue'
 import EmpresaCard from '@/modules/empresas/components/EmpresaCard.vue'
 import SearchableSelect from '@/modules/shared/components/SearchableSelect.vue'
 import { useUpdateConvMarcoComposable } from '@/modules/convenios/composables/UpdateConvMarcoComposable'
@@ -330,10 +320,12 @@ import {
   getEmpresaTelefonoValidationError,
 } from '@/modules/empresas/composables/empresaFieldValidation'
 import { waitForMinimumSubmitFeedback } from '@/modules/convenios/composables/submitFeedback'
+import type { ConvenioEspecificoVinculado } from '@/Types/ConvenioMarco/CreateConvenioMarco'
 
 const toast = useAppToast()
 const empresaError = ref(false)
 const isSubmitting = ref(false)
+const conveniosEspecificosParaVincular = ref<ConvenioEspecificoVinculado[]>([])
 const {
   infoConvenioMarcoCompleta,
   ConvenioMarcoRequest,
@@ -446,11 +438,14 @@ const submitForm = async () => {
   }
 
   const submitStartedAt = Date.now()
+  ConvenioMarcoRequest.value.idsConveniosEspecificosParaVincular =
+    conveniosEspecificosParaVincular.value.map((convenio) => convenio.id)
   isSubmitting.value = true
   try {
     const result = await submitFormLogic()
     if (result) {
       toast.success('Convenio editado con éxito')
+      conveniosEspecificosParaVincular.value = []
       await waitForMinimumSubmitFeedback(submitStartedAt)
       await IrAConvenio()
     } else if (errorMensaje.value) {

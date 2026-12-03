@@ -21,6 +21,8 @@ export interface UpdateConvenioMarcoRequetsDto {
 
   numeroConvenioEspecificosParaVincular: string | null,
 
+  idsConveniosEspecificosParaVincular: number[]
+
   idsConveniosEspecificosParaDesvincular: number[] | null
 
   empresaDesvinculada: boolean // default: false
@@ -41,6 +43,7 @@ export function UpdateRequestConvMarc(): UpdateConvenioMarcoRequetsDto {
     },
     insertEmpresaDto: null,
     idsConveniosEspecificosParaDesvincular: null,
+    idsConveniosEspecificosParaVincular: [],
     numeroConvenioEspecificosParaVincular: null,
     empresaDesvinculada: false,
   }

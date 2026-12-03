@@ -46,7 +46,7 @@ namespace APIconvenios.Application.Services
 
             if (requetsDto.InsertEmpresaDto != null)
                 commands.Add(new LinkEmpresaToMarcoCmd(requetsDto.InsertEmpresaDto));
-            
+
             if (requetsDto.NumeroConvenioEspecificosParaVincular != null)
                 commands.Add(new LinkerConvEspCmd(requetsDto.NumeroConvenioEspecificosParaVincular));
 
@@ -64,6 +64,23 @@ namespace APIconvenios.Application.Services
                 {
                     return Result<bool>.Error(ex.Message, 400);
                 }
+            }
+
+            foreach (var idEspecifico in requetsDto.IdsConveniosEspecificosParaVincular?.Distinct() ?? [])
+            {
+                var convenioEspecifico = await _UnitOfWork._ConvenioEspecificoRepository.GetByid(idEspecifico);
+                if (convenioEspecifico == null)
+                    return Result<bool>.Error($"No se encontró el convenio específico con ID '{idEspecifico}'.", 400);
+
+                if (convenioEspecifico.ConvenioMarcoId.HasValue &&
+                    convenioEspecifico.ConvenioMarcoId != Convenio.Id)
+                    return Result<bool>.Error(
+                        $"El convenio específico '{convenioEspecifico.numeroconvenio}' ya está vinculado a otro convenio marco.",
+                        409);
+
+                Convenio.ConveniosEspecificos ??= new List<ConvenioEspecifico>();
+                if (Convenio.ConveniosEspecificos.All(especifico => especifico.Id != convenioEspecifico.Id))
+                    Convenio.ConveniosEspecificos.Add(convenioEspecifico);
             }
 
             if (Convenio.EmpresaId == null && Convenio.Empresa == null)

@@ -79,9 +79,12 @@ import { ref } from 'vue'
 import ConvenioService from '@/modules/convenios/services/ConvenioService'
 import type { ConvenioEspecificoVinculado } from '@/Types/ConvenioMarco/CreateConvenioMarco'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   modelValue: ConvenioEspecificoVinculado[]
-}>()
+  excludedIds?: number[]
+}>(), {
+  excludedIds: () => [],
+})
 const emit = defineEmits<{
   (event: 'update:modelValue', value: ConvenioEspecificoVinculado[]): void
 }>()
@@ -125,6 +128,10 @@ const agregarConvenio = async () => {
       id: convenio.id,
       numeroConvenio: convenio.numeroconvenio || numero,
       titulo: convenio.titulo?.trim() || 'Convenio sin título',
+    }
+    if (props.excludedIds.includes(convenioVinculado.id)) {
+      error.value = 'Ese convenio específico ya está vinculado a este convenio marco.'
+      return
     }
     if (props.modelValue.some((item) => item.id === convenioVinculado.id)) {
       error.value = 'Ese convenio específico ya está en la lista.'
