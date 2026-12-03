@@ -1,5 +1,6 @@
 <template>
   <div class="container mt-4 position-relative">
+    <FullScreenLoadingOverlay v-if="isSubmitting" />
     <div class="d-flex justify-content-between align-items-center mb-4">
       <!-- Botón visible cuando se actualiza el convenio -->
       <button @click="irAlConvenio" class="btn btn-outline-success d-flex align-items-center gap-2"
@@ -360,6 +361,7 @@
 
 <script setup lang="ts">
 import ConfirmacionModal from '@/modules/shared/components/ConfirmacionModal.vue'
+import FullScreenLoadingOverlay from '@/modules/shared/components/FullScreenLoadingOverlay.vue'
 import ConvMarcoCard from '@/modules/convenios/components/ConvMarcoCard.vue'
 import EmpresaCard from '@/modules/empresas/components/EmpresaCard.vue'
 import InvolucradoForm from '@/modules/involucrados/components/InvolucradoForm.vue'
@@ -379,11 +381,13 @@ import {
   getCuitValidationError,
   getEmpresaTelefonoValidationError,
 } from '@/modules/empresas/composables/empresaFieldValidation'
+import { waitForMinimumSubmitFeedback } from '@/modules/convenios/composables/submitFeedback'
 
 const router = useRouter()
 const route = useRoute()
 const toast = useAppToast()
 const empresaError = ref(false)
+const isSubmitting = ref(false)
 
 const {
   IsLoading,
@@ -475,7 +479,7 @@ const confirmarDesvinculacion = () => {
   const { tipo, id } = modalDesvinculacion.value
 
   if (tipo === 'empresa') {
-    ejecutarDesvinculacionEmpresa()
+    ejecutarDesvinculacionEmpresa(id)
   } else if (tipo === 'marco') {
     ejecutarDesvinculacionMarco()
   } else if (tipo === 'involucrado-nuevo' && id !== null) {
@@ -538,8 +542,20 @@ const desvincularEmpresa = (id: number) => {
   mostrarModalDesvinculacion('empresa', id, nombreEmpresa)
 }
 
-const ejecutarDesvinculacionEmpresa = () => {
+const ejecutarDesvinculacionEmpresa = (id: number | null) => {
   if (InfoConvenioEspecificoCompleta.value) {
+    if (empresaForm.value.id === id) {
+      empresaForm.value = {
+        id: null,
+        nombre: '',
+        razonSocial: '',
+        cuit: '',
+        direccion: '',
+        telefono: '',
+        email: '',
+      }
+    }
+
     InfoConvenioEspecificoCompleta.value.empresa = undefined
     UpdateConvEspRequest.value.desvincularEmpresa = true
   }
@@ -553,6 +569,8 @@ const ejecutarDesvinculacionMarco = () => {
 }
 
 const submitForm = async () => {
+  if (isSubmitting.value) return
+
   if (cargarNuevaEmpresa.value && !empresaForm.value.cuit?.trim()) {
     toast.error('El CUIT de la nueva empresa es obligatorio.')
     return
@@ -566,9 +584,15 @@ const submitForm = async () => {
   const empresaNuevaSeleccionada =
     (cargarNuevaEmpresa.value && Boolean(empresaForm.value.nombre?.trim())) ||
     (!cargarNuevaEmpresa.value && Number(empresaForm.value.id) > 0)
+  const marcoActualId = Number(
+    InfoConvenioEspecificoCompleta.value?.convenioMarcoId ??
+      InfoConvenioEspecificoCompleta.value?.convenioMarco?.id,
+  )
+  const marcoSeleccionadoId = Number(UpdateConvEspRequest.value.idMarcoVinculado)
   const marcoAportaEmpresa =
     !UpdateConvEspRequest.value.desvincularConvenioMarco &&
-    Number(UpdateConvEspRequest.value.idMarcoVinculado) > 0
+    marcoSeleccionadoId > 0 &&
+    (!UpdateConvEspRequest.value.desvincularEmpresa || marcoSeleccionadoId !== marcoActualId)
   const conservaEmpresaActual =
     !UpdateConvEspRequest.value.desvincularEmpresa &&
     Boolean(InfoConvenioEspecificoCompleta.value?.empresa)
@@ -585,20 +609,28 @@ const submitForm = async () => {
     return
   }
 
-  const result = await submitFormLogic()
-  if (result) {
-    toast.success('Convenio editado con éxito')
-  } else if (errorMensaje.value) {
-    toast.error(errorMensaje.value)
-  } else if (!result) {
-    toast.error('No se pudo editar el convenio')
+  const submitStartedAt = Date.now()
+  isSubmitting.value = true
+  try {
+    const result = await submitFormLogic()
+    if (result) {
+      toast.success('Convenio editado con éxito')
+      await waitForMinimumSubmitFeedback(submitStartedAt)
+      await irAlConvenio()
+    } else if (errorMensaje.value) {
+      toast.error(errorMensaje.value)
+    } else {
+      toast.error('No se pudo editar el convenio')
+    }
+  } finally {
+    isSubmitting.value = false
   }
 }
 
-const irAlConvenio = () => {
+const irAlConvenio = async () => {
   const id = ConvenioCreado.value?.id || Number(route.params.id)
   if (id) {
-    router.push({ name: 'VistaConvenioEspecifico', params: { id } })
+    await router.push({ name: 'VistaConvenioEspecifico', params: { id } })
   }
 }
 </script>

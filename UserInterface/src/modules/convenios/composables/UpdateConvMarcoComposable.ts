@@ -21,7 +21,7 @@ interface CreateConvenioMarcoComposable {
   IsLoading: Ref<boolean>
   DesvincularConvenioEspecificos: (id: number) => void
   submitForm: () => Promise<boolean>
-  IrAConvenio: () => void
+  IrAConvenio: () => Promise<void>
   IrAConvenioEspecifico: (idConvenioEspecifico: number) => void
   getInfoConvenio: (id: number) => Promise<InfoConvenioMarcoDto | null>
 }
@@ -98,9 +98,11 @@ export function useUpdateConvMarcoComposable(): CreateConvenioMarcoComposable {
     }
   }
 
-  const IrAConvenio = () => {
+  const IrAConvenio = async () => {
     const id = parseInt(Array.isArray(route.params.id) ? route.params.id[0] : route.params.id)
-    router.push({ name: 'VistaConvenioMarco', params: { id } })
+    if (Number.isNaN(id)) return
+
+    await router.push({ name: 'VistaConvenioMarco', params: { id } })
   }
 
   const IrAConvenioEspecifico = (idConvenioEspecifico: number) => {

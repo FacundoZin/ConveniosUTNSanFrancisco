@@ -105,6 +105,8 @@ namespace APIconvenios.Application.Services
 
             if (Convenio == null) return Result<object?>.Error("El convenio que quiere actualizar no existe", 404);
 
+            var empresaOriginalId = Convenio.EmpresaId;
+            var marcoOriginalId = Convenio.ConvenioMarcoId;
             
             var commands = new List<IConvEspCommand>();
 
@@ -119,7 +121,10 @@ namespace APIconvenios.Application.Services
             if (Dto.DesvincularEmpresa)
                 commands.Add(new UnlinkEmpresaFromEspecificoCmd());
 
-            if (Dto.InsertEmpresaDto != null)
+            if (Dto.InsertEmpresaDto != null &&
+                (!Dto.DesvincularEmpresa ||
+                 !Dto.InsertEmpresaDto.Id.HasValue ||
+                 Dto.InsertEmpresaDto.Id.Value != empresaOriginalId))
                 commands.Add(new LinkEmpresaToEspecificoCmd(Dto.InsertEmpresaDto));
 
             if (Dto.IdsInvolucraodsEliminados != null && Dto.IdsInvolucraodsEliminados.Any())
@@ -131,10 +136,10 @@ namespace APIconvenios.Application.Services
             if (Dto.DesvincularConvenioMarco)
                 commands.Add(new UnlinkConvMarcoCmd());
 
-            // Regla de prioridad empresa (Edit): DesvincularEmpresa/Unlink + LinkEmpresa corren antes que LinkMarco.
-            // LinkerConvMarcoCmd solo hereda si EmpresaId==null && empresa==null, por lo que respeta empresa explícita.
-            // Si DesvincularEmpresa==true y luego se vincula un marco con empresa, hereda — comportamiento definido (desvinculó y vinculó marco => hereda).
-            if (Dto.idMarcoVinculado != null)
+            // Una desvinculación explícita no debe volver a heredar la empresa del mismo marco existente.
+            // Si se cambia a otro marco, la empresa puede heredarse; la validación final impide guardar sin empresa.
+            if (Dto.idMarcoVinculado != null &&
+                (!Dto.DesvincularEmpresa || Dto.idMarcoVinculado != marcoOriginalId))
                 commands.Add(new LinkerConvMarcoCmd((int)Dto.idMarcoVinculado));
 
             foreach (var command in commands)

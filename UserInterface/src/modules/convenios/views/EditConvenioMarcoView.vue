@@ -1,5 +1,6 @@
 <template>
   <div class="container mt-4 position-relative">
+    <FullScreenLoadingOverlay v-if="isSubmitting" />
     <div class="d-flex justify-content-between align-items-center mb-4">
       <!-- Botón visible solo cuando se crea un convenio -->
       <button
@@ -315,6 +316,7 @@
 
 <script setup lang="ts">
 import ConfirmacionModal from '@/modules/shared/components/ConfirmacionModal.vue'
+import FullScreenLoadingOverlay from '@/modules/shared/components/FullScreenLoadingOverlay.vue'
 import ConveniosEspecificosTable from '@/modules/convenios/components/ConveniosEspecificosTable.vue'
 import EmpresaCard from '@/modules/empresas/components/EmpresaCard.vue'
 import SearchableSelect from '@/modules/shared/components/SearchableSelect.vue'
@@ -327,9 +329,11 @@ import {
   getCuitValidationError,
   getEmpresaTelefonoValidationError,
 } from '@/modules/empresas/composables/empresaFieldValidation'
+import { waitForMinimumSubmitFeedback } from '@/modules/convenios/composables/submitFeedback'
 
 const toast = useAppToast()
 const empresaError = ref(false)
+const isSubmitting = ref(false)
 const {
   infoConvenioMarcoCompleta,
   ConvenioMarcoRequest,
@@ -411,6 +415,8 @@ const cancelarDesvinculacion = () => {
 }
 
 const submitForm = async () => {
+  if (isSubmitting.value) return
+
   if (cargarNuevaEmpresa.value && !empresaForm.value.cuit?.trim()) {
     toast.error('El CUIT de la nueva empresa es obligatorio.')
     return
@@ -439,13 +445,21 @@ const submitForm = async () => {
     return
   }
 
-  const result = await submitFormLogic()
-  if (result) {
-    toast.success('Convenio editado con éxito')
-  } else if (errorMensaje.value) {
-    toast.error(errorMensaje.value)
-  } else if (!result) {
-    toast.error('No se pudo editar el convenio')
+  const submitStartedAt = Date.now()
+  isSubmitting.value = true
+  try {
+    const result = await submitFormLogic()
+    if (result) {
+      toast.success('Convenio editado con éxito')
+      await waitForMinimumSubmitFeedback(submitStartedAt)
+      await IrAConvenio()
+    } else if (errorMensaje.value) {
+      toast.error(errorMensaje.value)
+    } else {
+      toast.error('No se pudo editar el convenio')
+    }
+  } finally {
+    isSubmitting.value = false
   }
 }
 
