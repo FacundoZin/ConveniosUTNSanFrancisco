@@ -1,4 +1,5 @@
 ﻿using APIconvenios.Application.Contracts.DTOs.Empresa;
+using APIconvenios.Application.Validation;
 using APIconvenios.Domain.Entities;
 
 namespace APIconvenios.Application.Mappers
@@ -12,7 +13,7 @@ namespace APIconvenios.Application.Mappers
                 return new Empresa
                 {
                     Nombre = insertDto.Nombre,
-                    Cuit = insertDto.Cuit,
+                    Cuit = ValidacionCuit.Normalizar(insertDto.Cuit!),
                     Direccion = insertDto.Direccion,
                     Telefono = insertDto.Telefono,
                     Email = insertDto.Email,
@@ -25,7 +26,9 @@ namespace APIconvenios.Application.Mappers
                 {
                     Id = insertDto.Id.Value,
                     Nombre = insertDto.Nombre,
-                    Cuit = insertDto.Cuit,
+                    Cuit = insertDto.Cuit == null
+                        ? null
+                        : ValidacionCuit.Normalizar(insertDto.Cuit),
                     Direccion = insertDto.Direccion,
                     Telefono = insertDto.Telefono,
                     Email = insertDto.Email,

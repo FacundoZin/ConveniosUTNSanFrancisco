@@ -373,13 +373,16 @@
                   </div>
 
                   <div class="col-md-6">
-                    <label class="form-label" for="empresa-cuit-carga-especifico">CUIT</label>
+                    <label class="form-label" for="empresa-cuit-carga-especifico">
+                      CUIT <span class="text-danger">*</span>
+                    </label>
                     <input
                       id="empresa-cuit-carga-especifico"
                       v-model="empresaForm.cuit"
                       type="text"
                       class="form-control"
                       placeholder="00-00000000-0"
+                      required
                       maxlength="13"
                       inputmode="numeric"
                       :class="{ 'is-invalid': getFieldError('cuit') }"
@@ -662,8 +665,12 @@ const getStepErrors = (step: number): WizardFieldError[] => {
       })
     }
 
-    const cuitError = getCuitValidationError(empresaForm.value.cuit)
-    if (cuitError) errors.push({ field: 'cuit', message: cuitError })
+    if (!empresaForm.value.cuit?.trim()) {
+      errors.push({ field: 'cuit', message: 'El CUIT de la nueva empresa es obligatorio.' })
+    } else {
+      const cuitError = getCuitValidationError(empresaForm.value.cuit)
+      if (cuitError) errors.push({ field: 'cuit', message: cuitError })
+    }
 
     const telefonoError = getEmpresaTelefonoValidationError(empresaForm.value.telefono)
     if (telefonoError) errors.push({ field: 'telefono', message: telefonoError })

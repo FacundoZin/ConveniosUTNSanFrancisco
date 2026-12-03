@@ -2,6 +2,7 @@ using APIconvenios.Application.Common;
 using APIconvenios.Infrastructure.Persistence.Data;
 using APIconvenios.Application.Contracts.DTOs.Empresa;
 using APIconvenios.Application.Abstractions.Persistence;
+using APIconvenios.Application.Validation;
 using APIconvenios.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -50,22 +51,28 @@ namespace APIconvenios.Infrastructure.Persistence.Repositories
 
         }
 
-        public async Task<Result<object?>> NameEmpresaExist(string Name)
+        public async Task<Result<object?>> CuitEmpresaExist(string cuit)
         {
+            var cuitNormalizado = ValidacionCuit.Normalizar(cuit);
             bool result = await _Context.Empresas
-                .AnyAsync(c => c.Nombre.ToLower() == Name.ToLower());
+                .AnyAsync(empresa =>
+                    empresa.Cuit != null &&
+                    empresa.Cuit.Replace("-", "").Trim() == cuitNormalizado);
 
-            if (result) return Result<object?>.Error("Ya existe una empresa con ese nombre", 400);
+            if (result) return Result<object?>.Error("Ya existe una empresa con ese CUIT.", 400);
             return Result<object?>.Exito(null);
-
         }
 
-        public async Task<Result<object?>> NameEmpresaExistForUpdate(string Name, int idEmpresa)
+        public async Task<Result<object?>> CuitEmpresaExistForUpdate(string cuit, int idEmpresa)
         {
+            var cuitNormalizado = ValidacionCuit.Normalizar(cuit);
             bool result = await _Context.Empresas
-               .AnyAsync(c => c.Nombre.ToLower() == Name.ToLower() && c.Id != idEmpresa);
+                .AnyAsync(empresa =>
+                    empresa.Cuit != null &&
+                    empresa.Cuit.Replace("-", "").Trim() == cuitNormalizado &&
+                    empresa.Id != idEmpresa);
 
-            if (result) return Result<object?>.Error("Ya existe una empresa con ese nombre", 400);
+            if (result) return Result<object?>.Error("Ya existe una empresa con ese CUIT.", 400);
             return Result<object?>.Exito(null);
         }
 

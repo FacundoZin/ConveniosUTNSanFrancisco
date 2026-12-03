@@ -47,13 +47,16 @@
             </div>
 
             <div class="col-md-6">
-              <label class="form-label fw-semibold" for="create-empresa-cuit">CUIT</label>
+              <label class="form-label fw-semibold" for="create-empresa-cuit">
+                CUIT <span class="text-danger">*</span>
+              </label>
               <input 
                 id="create-empresa-cuit"
                 v-model="form.cuit" 
                 type="text" 
                 class="form-control shadow-sm border-2" 
                 placeholder="00-00000000-0"
+                required
                 maxlength="13"
                 inputmode="numeric"
                 :class="{ 'is-invalid': cuitError }"
@@ -178,6 +181,11 @@ const telefonoError = computed(() => getEmpresaTelefonoValidationError(form.valu
 const submitForm = async () => {
   if (!form.value.nombre) {
     toast.error('El nombre es obligatorio', { position: POSITION.BOTTOM_CENTER })
+    return
+  }
+
+  if (!form.value.cuit?.trim()) {
+    toast.error('El CUIT de la empresa es obligatorio.', { position: POSITION.BOTTOM_CENTER })
     return
   }
 

@@ -3,6 +3,7 @@ using APIconvenios.Application.Contracts.DTOs.Empresa;
 using APIconvenios.Application.Abstractions.Services;
 using APIconvenios.Domain.Entities;
 using APIconvenios.Application.Abstractions.Persistence;
+using APIconvenios.Application.Validation;
 using Microsoft.EntityFrameworkCore;
 
 namespace APIconvenios.Application.Services
@@ -66,17 +67,20 @@ namespace APIconvenios.Application.Services
             if (string.IsNullOrWhiteSpace(dto.Nombre))
                 return Result<int>.Error("El nombre de la empresa es requerido.", 400);
 
-            var exists = await _UnitOfWork._EmpresaRepository.NameEmpresaExist(dto.Nombre);
-            if (!exists.Exit)
-            {
-                return Result<int>.Error(exists.Errormessage, 400);
-            }
+            var errorCuit = ValidacionCuit.ObtenerError(dto.Cuit);
+            if (errorCuit != null)
+                return Result<int>.Error(errorCuit, 400);
+
+            var cuitNormalizado = ValidacionCuit.Normalizar(dto.Cuit!);
+            var cuitExistente = await _UnitOfWork._EmpresaRepository.CuitEmpresaExist(cuitNormalizado);
+            if (!cuitExistente.Exit)
+                return Result<int>.Error(cuitExistente.Errormessage, 400);
 
             var nuevaEmpresa = new Empresa
             {
                 Nombre = dto.Nombre,
                 RazonSocial = dto.RazonSocial,
-                Cuit = dto.Cuit,
+                Cuit = cuitNormalizado,
                 Direccion = dto.Direccion,
                 Telefono = dto.Telefono,
                 Email = dto.Email
@@ -90,6 +94,17 @@ namespace APIconvenios.Application.Services
 
         public async Task<Result<bool>> EditarEmpresa(int idEmpresa, EditEmpresaDto dto)
         {
+            var errorCuit = ValidacionCuit.ObtenerError(dto.Cuit);
+            if (errorCuit != null)
+                return Result<bool>.Error(errorCuit, 400);
+
+            var cuitNormalizado = ValidacionCuit.Normalizar(dto.Cuit!);
+            var cuitExistente = await _UnitOfWork._EmpresaRepository
+                .CuitEmpresaExistForUpdate(cuitNormalizado, idEmpresa);
+            if (!cuitExistente.Exit)
+                return Result<bool>.Error(cuitExistente.Errormessage, 400);
+
+            dto.Cuit = cuitNormalizado;
             await _UnitOfWork._EmpresaRepository.EditEmpresaDto(idEmpresa, dto);
             return Result<bool>.Exito(true);
         }

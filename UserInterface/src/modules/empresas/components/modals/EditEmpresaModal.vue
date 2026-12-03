@@ -35,13 +35,16 @@
             </div>
 
             <div class="col-md-6">
-              <label class="form-label" for="edit-empresa-cuit">CUIT</label>
+              <label class="form-label" for="edit-empresa-cuit">
+                CUIT <span class="text-danger">*</span>
+              </label>
               <input
                 id="edit-empresa-cuit"
                 v-model="form.cuit"
                 type="text"
                 class="form-control"
                 placeholder="00-00000000-0"
+                required
                 maxlength="13"
                 inputmode="numeric"
                 :class="{ 'is-invalid': cuitError }"
@@ -171,6 +174,11 @@ watch(
 const submitForm = async () => {
   if (!form.value.nombre) {
     toast.error('El nombre es obligatorio', { position: POSITION.BOTTOM_CENTER })
+    return
+  }
+
+  if (!form.value.cuit?.trim()) {
+    toast.error('El CUIT de la empresa es obligatorio.', { position: POSITION.BOTTOM_CENTER })
     return
   }
 

@@ -209,13 +209,16 @@
               </div>
 
               <div class="col-md-6">
-                <label class="form-label" for="empresa-cuit-editar-marco">CUIT</label>
+                <label class="form-label" for="empresa-cuit-editar-marco">
+                  CUIT <span class="text-danger">*</span>
+                </label>
                 <input
                   id="empresa-cuit-editar-marco"
                   v-model="empresaForm.cuit"
                   type="text"
                   class="form-control"
                   placeholder="00-00000000-0"
+                  required
                   maxlength="13"
                   inputmode="numeric"
                   :class="{ 'is-invalid': cuitError }"
@@ -408,6 +411,11 @@ const cancelarDesvinculacion = () => {
 }
 
 const submitForm = async () => {
+  if (cargarNuevaEmpresa.value && !empresaForm.value.cuit?.trim()) {
+    toast.error('El CUIT de la nueva empresa es obligatorio.')
+    return
+  }
+
   if (cargarNuevaEmpresa.value && (cuitError.value || telefonoError.value)) {
     toast.error(cuitError.value || telefonoError.value || 'Revise los datos de la empresa')
     return

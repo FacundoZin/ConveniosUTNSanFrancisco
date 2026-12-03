@@ -207,7 +207,7 @@ namespace APIconvenios.Infrastructure.Persistence.Repositories
         public async Task<Result<object?>> NumeroConvenioExistForUpdate(string numeroConvenio, int id)
         {
             var context = _ContextFactory.CreateDbContext();
-            bool Exist = await context.ConveniosEspecificos.AnyAsync(c => c.numeroconvenio == numeroConvenio && c.Id != id);
+            bool Exist = await context.ConveniosMarcos.AnyAsync(c => c.numeroconvenio == numeroConvenio && c.Id != id);
 
             if (Exist) return Result<object?>.Error("Ya existe un convenio marco con ese numero", 400);
 

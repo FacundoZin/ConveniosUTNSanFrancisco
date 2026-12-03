@@ -7,6 +7,7 @@ using APIconvenios.Application.Contracts.DTOs.Empresa;
 using APIconvenios.Application.Contracts.DTOs.Involucrados;
 using APIconvenios.Application.Abstractions.Services;
 using APIconvenios.Application.Abstractions.Persistence;
+using APIconvenios.Application.Validation;
 
 namespace APIconvenios.Application.Services
 {
@@ -55,6 +56,38 @@ namespace APIconvenios.Application.Services
             if (string.IsNullOrWhiteSpace(empresa.Nombre))
                 return Result<object?>.Error("Debe seleccionar una empresa o ingresar el nombre de una nueva.", 400);
 
+            var errorCuit = ValidacionCuit.ObtenerError(empresa.Cuit);
+            if (errorCuit != null)
+                return Result<object?>.Error(errorCuit, 400);
+
+            var cuitNormalizado = ValidacionCuit.Normalizar(empresa.Cuit!);
+            var cuitExistente = await _empresaRepository.CuitEmpresaExist(cuitNormalizado);
+            if (!cuitExistente.Exit)
+                return cuitExistente;
+
+            empresa.Cuit = cuitNormalizado;
+            return Result<object?>.Exito(null);
+        }
+
+        private async Task<Result<object?>> ValidateNumeroConvenioUnico(
+            string? numeroConvenio,
+            int? convenioMarcoId = null,
+            int? convenioEspecificoId = null)
+        {
+            if (string.IsNullOrWhiteSpace(numeroConvenio))
+                return Result<object?>.Exito(null);
+
+            var validaciones = await Task.WhenAll(
+                convenioMarcoId.HasValue
+                    ? _convenioMarcoReadRepository.NumeroConvenioExistForUpdate(numeroConvenio, convenioMarcoId.Value)
+                    : _convenioMarcoReadRepository.NumeroConvenioExist(numeroConvenio),
+                convenioEspecificoId.HasValue
+                    ? _convenioEspecificoReadRepository.NumeroConvenioExistForUpdate(numeroConvenio, convenioEspecificoId.Value)
+                    : _convenioEspecificoReadRepository.NumeroConvenioExist(numeroConvenio));
+
+            if (validaciones.Any(validacion => !validacion.Exit))
+                return Result<object?>.Error("Ya existe otro convenio con ese número.", 400);
+
             return Result<object?>.Exito(null);
         }
 
@@ -84,14 +117,9 @@ namespace APIconvenios.Application.Services
             Task<Result<object?>>? task3 = null;
             
 
-            if (_Dto.InsertConvenioDto.numeroconvenio != null)
+            if (!string.IsNullOrWhiteSpace(_Dto.InsertConvenioDto.numeroconvenio))
             {
-                task2 = _convenioEspecificoReadRepository.NumeroConvenioExist(_Dto.InsertConvenioDto.numeroconvenio);
-            }
-
-            if (_Dto.InsertEmpresaDto != null && _Dto.InsertEmpresaDto.Id == null)
-            {
-                task3 = _empresaRepository.NameEmpresaExist(_Dto.InsertEmpresaDto.Nombre);
+                task2 = ValidateNumeroConvenioUnico(_Dto.InsertConvenioDto.numeroconvenio);
             }
 
             var tasks = new List<Task<Result<object?>>>();
@@ -168,22 +196,13 @@ namespace APIconvenios.Application.Services
             Task<Result<object?>>? task3 = null;
 
 
-            if (_Dto.InsertConvenioDto.numeroconvenio != null)
+            if (!string.IsNullOrWhiteSpace(_Dto.InsertConvenioDto.numeroconvenio))
             {
-                task2 = _convenioMarcoReadRepository.NumeroConvenioExist(_Dto.InsertConvenioDto.numeroconvenio);
+                task2 = ValidateNumeroConvenioUnico(_Dto.InsertConvenioDto.numeroconvenio);
             }
 
-            if (_Dto.InsertEmpresaDto != null)
-            {
-                if (_Dto.InsertEmpresaDto.Id == null)
-                {
-                    task3 = _empresaRepository.NameEmpresaExist(_Dto.InsertEmpresaDto.Nombre);
-                }
-                else
-                {
-                    task3 = _convenioMarcoReadRepository.EmpresaHasConvenioMarco(_Dto.InsertEmpresaDto.Id.Value);
-                }
-            }
+            if (_Dto.InsertEmpresaDto?.Id is int empresaId)
+                task3 = _convenioMarcoReadRepository.EmpresaHasConvenioMarco(empresaId);
 
             var tasks = new List<Task<Result<object?>>>();
             if (task1 != null) tasks.Add(task1);
@@ -225,15 +244,11 @@ namespace APIconvenios.Application.Services
             Task<Result<object?>>? task3 = null;
 
 
-            if (_Dto.UpdateConvenioDto.numeroconvenio != null)
+            if (!string.IsNullOrWhiteSpace(_Dto.UpdateConvenioDto.numeroconvenio))
             {
-                task2 = _convenioEspecificoReadRepository
-                    .NumeroConvenioExistForUpdate(_Dto.UpdateConvenioDto.numeroconvenio, _Dto.UpdateConvenioDto.Id);
-            }
-
-            if (_Dto.InsertEmpresaDto != null && _Dto.InsertEmpresaDto.Id == null)
-            {
-                task3 = _empresaRepository.NameEmpresaExist(_Dto.InsertEmpresaDto.Nombre);
+                task2 = ValidateNumeroConvenioUnico(
+                    _Dto.UpdateConvenioDto.numeroconvenio,
+                    convenioEspecificoId: _Dto.UpdateConvenioDto.Id);
             }
 
             var tasks = new List<Task<Result<object?>>>();
@@ -282,23 +297,17 @@ namespace APIconvenios.Application.Services
             Task<Result<object?>>? task3 = null;
 
 
-            if (_Dto.UpdateConvenioMarcoDto.numeroconvenio != null)
+            if (!string.IsNullOrWhiteSpace(_Dto.UpdateConvenioMarcoDto.numeroconvenio))
             {
-                task2 = _convenioMarcoReadRepository
-                    .NumeroConvenioExistForUpdate(_Dto.UpdateConvenioMarcoDto.numeroconvenio, _Dto.UpdateConvenioMarcoDto.Id);
+                task2 = ValidateNumeroConvenioUnico(
+                    _Dto.UpdateConvenioMarcoDto.numeroconvenio,
+                    convenioMarcoId: _Dto.UpdateConvenioMarcoDto.Id);
             }
 
-            if (_Dto.InsertEmpresaDto != null)
-            {
-                if (_Dto.InsertEmpresaDto.Id == null)
-                {
-                    task3 = _empresaRepository.NameEmpresaExist(_Dto.InsertEmpresaDto.Nombre);
-                }
-                else
-                {
-                    task3 = _convenioMarcoReadRepository.EmpresaHasConvenioMarco(_Dto.InsertEmpresaDto.Id.Value, _Dto.UpdateConvenioMarcoDto.Id);
-                }
-            }
+            if (_Dto.InsertEmpresaDto?.Id is int empresaId)
+                task3 = _convenioMarcoReadRepository.EmpresaHasConvenioMarco(
+                    empresaId,
+                    _Dto.UpdateConvenioMarcoDto.Id);
 
             var tasks = new List<Task<Result<object?>>>();
             if (task1 != null) tasks.Add(task1);
